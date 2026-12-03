@@ -13,6 +13,7 @@ import { authAPI, studentAPI } from '../utils/api';
 import { canAccessRvceTenant, isPlatformAdminUser } from '../utils/collegeScope.js';
 import BlockedLoginInterestForm from './BlockedLoginInterestForm';
 import AuthLoadingShimmer from './AuthLoadingShimmer.jsx';
+import PendingPrivacyConsent from './PendingPrivacyConsent.jsx';
 import {
   LOGIN_INTENT_KEY,
   LOGIN_INTENT_SPC,
@@ -37,6 +38,7 @@ const AuthCallback = () => {
   const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
   const [loginError, setLoginError] = useState(null);
   const [blockedIntentToken, setBlockedIntentToken] = useState("");
+  const [pendingPrivacy, setPendingPrivacy] = useState(false);
   const handledRef = useRef(false);
 
   useEffect(() => {
@@ -45,6 +47,14 @@ const AuthCallback = () => {
 
     const handleCallback = async () => {
       const urlParams = new URLSearchParams(window.location.search);
+
+      // New general users: Google succeeded but User1 is not created until Accept & Continue.
+      if (urlParams.get("pending_privacy") === "1") {
+        clearOAuthInProgress();
+        setPendingPrivacy(true);
+        setIsProcessing(false);
+        return;
+      }
       
       if (urlParams.get('login') === 'success' || urlParams.get('signup') === 'success') {
         try {
@@ -316,6 +326,52 @@ const AuthCallback = () => {
     }
     setIsProcessing(false);
   };
+
+  const finishAfterPendingPrivacyAccept = async () => {
+    setPendingPrivacy(false);
+    setIsProcessing(true);
+    try {
+      const fetchedUserData = await refreshUser({ force: true });
+      if (!fetchedUserData) {
+        setLoginError({
+          title: "Sign-in incomplete",
+          message: "Please try signing in again.",
+        });
+        setIsProcessing(false);
+        return;
+      }
+      const loginIntent = sessionStorage.getItem(LOGIN_INTENT_KEY);
+      await fetchStudentProfileByEmail(
+        fetchedUserData,
+        false,
+        false,
+        loginIntent,
+        false
+      );
+    } catch (err) {
+      console.error("Failed after pending privacy accept:", err);
+      setLoginError({
+        title: "Sign-in incomplete",
+        message: "Please try signing in again.",
+      });
+      setIsProcessing(false);
+    }
+  };
+
+  if (pendingPrivacy) {
+    return (
+      <div className="min-h-screen bg-theme-app">
+        <PendingPrivacyConsent
+          onCompleted={finishAfterPendingPrivacyAccept}
+          onCancelled={() => {
+            clearLoginRedirectPath();
+            sessionStorage.removeItem(LOGIN_INTENT_KEY);
+            navigate("/login", { replace: true });
+          }}
+        />
+      </div>
+    );
+  }
 
   if (accessDeniedMessage) {
     return (

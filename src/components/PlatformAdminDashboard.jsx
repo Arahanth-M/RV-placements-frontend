@@ -19,6 +19,7 @@ import {
 } from "./PageBackNav.jsx";
 import ThemedSelect from "./ThemedSelect.jsx";
 import PlatformRuntimeSecretsPanel from "./PlatformRuntimeSecretsPanel.jsx";
+import PlatformAddCompanyPanel from "./platform/PlatformAddCompanyPanel.jsx";
 import TestEmailPanel from "./TestEmailPanel.jsx";
 
 const TAB_KEYS = new Set([
@@ -30,6 +31,7 @@ const TAB_KEYS = new Set([
   "campus",
   "keys",
   "test-email",
+  "add-company",
 ]);
 const ONBOARDING_STATUSES = [
   "demo_requested",
@@ -224,6 +226,14 @@ export default function PlatformAdminDashboard() {
         href: `${GENERAL_BASE}/data-entry`,
       },
       {
+        key: "add-company",
+        title: "Add a new company",
+        description: "Create a /general company with category, logo, and About the Company.",
+        cta: "Add company",
+        accent: "border-l-lime-500",
+        ctaColor: "text-lime-600",
+      },
+      {
         key: "keys",
         title: "Research API keys",
         description: "Replace Groq and Tavily keys when a token is used up.",
@@ -383,6 +393,10 @@ export default function PlatformAdminDashboard() {
 
         {!loading && !error && activeTab === "campus" ? (
           <CampusDashboardPicker />
+        ) : null}
+
+        {!loading && !error && activeTab === "add-company" ? (
+          <PlatformAddCompanyPanel />
         ) : null}
 
         {!loading && !error && activeTab === "keys" ? <PlatformRuntimeSecretsPanel /> : null}

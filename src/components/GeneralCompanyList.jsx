@@ -200,10 +200,16 @@ export default function GeneralCompanyList() {
     const hadCache = Boolean(readGeneralCompanyList());
     (async () => {
       try {
-        const res = await companyAPI.getAllCompanies();
+        const [visitRes, platformListedRes] = await Promise.all([
+          companyAPI.getAllCompanies(),
+          companyAPI.getPlatformListedCompanies().catch(() => ({ data: [] })),
+        ]);
         if (cancelled) return;
         const next = sortCompaniesByName(
-          uniqueCompaniesById(res.data || []).map(slimCompanyForGeneralList)
+          uniqueCompaniesById([
+            ...(Array.isArray(visitRes.data) ? visitRes.data : []),
+            ...(Array.isArray(platformListedRes.data) ? platformListedRes.data : []),
+          ]).map(slimCompanyForGeneralList)
         );
         writeGeneralCompanyList(next);
         setCompanies(next);

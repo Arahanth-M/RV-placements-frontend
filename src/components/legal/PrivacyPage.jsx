@@ -125,8 +125,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-semibold text-theme-primary">AI features:</strong> run mock
-            interviews and behavioural coaching, store session history for you to review, and
-            evaluate answers to give feedback.
+            interviews, PrepPath planning, and behavioural coaching; send the content needed for
+            that feature to AI infrastructure providers to generate feedback or plans; and store
+            session history on our platform for you to review.
           </li>
           <li>
             <strong className="font-semibold text-theme-primary">Payments &amp; access control:</strong>{" "}
@@ -184,12 +185,61 @@ export default function PrivacyPage() {
           arrangements that require appropriate security, including:
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>Hetzner — hosting of the application</li>
-          <li>Cloud database providers — storage of application data</li>
+          <li>
+            Hetzner — hosting of the application. Data protection overview:{" "}
+            <a
+              className="text-theme-accent underline"
+              href="https://docs.hetzner.com/general/company-and-policy/data-protection-at-hetzner/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              https://docs.hetzner.com/general/company-and-policy/data-protection-at-hetzner/
+            </a>
+            . Their Data Processing Agreement:{" "}
+            <a
+              className="text-theme-accent underline"
+              href="https://www.hetzner.com/AV/DPA_en.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              https://www.hetzner.com/AV/DPA_en.pdf
+            </a>
+          </li>
+          <li>
+            MongoDB Atlas Flex — storage of application data. Their Data Processing Agreement:{" "}
+            <a
+              className="text-theme-accent underline"
+              href="https://www.mongodb.com/legal/data-processing-agreement"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              https://www.mongodb.com/legal/data-processing-agreement
+            </a>
+          </li>
           <li>Google — sign-in (OAuth) and related identity</li>
           <li>Razorpay — payment checkout and payment confirmation</li>
-          <li>AI model providers — generating and evaluating mock interview / PrepPath related content</li>
+          <li>
+            AI infrastructure / model providers — generating and evaluating mock interviews,
+            PrepPath plans, behavioural coaching, and related feedback
+          </li>
         </ul>
+        <p>
+          For AI features, we send only the content needed for that feature (for example interview
+          answers, resume or job-description text used to generate a plan, or coaching answers) to
+          those AI providers so they can return results. We configure our AI routing so that this
+          request data is{" "}
+          <strong className="font-semibold text-theme-primary">
+            not used to train their models
+          </strong>{" "}
+          and is{" "}
+          <strong className="font-semibold text-theme-primary">
+            not routinely retained after processing
+          </strong>
+          , subject to the providers&apos; terms and limited safety, abuse-prevention, or legal
+          exceptions. We still store your session results, scores, feedback, and (where applicable)
+          resume digests on our platform so you can review or reuse them, until you delete that
+          content or close your account.
+        </p>
         <p>
           Razorpay handles card/UPI credentials on its checkout; we receive payment confirmation
           identifiers and status, not your full card details. Those providers also process data
@@ -203,10 +253,12 @@ export default function PrivacyPage() {
 
       <LegalSection title="7. Where data is stored / cross-border processing">
         <p>
-          The platform is hosted on infrastructure operated by Hetzner, together with our database
-          hosting. Personal data may therefore be stored or processed outside India. We take steps
-          consistent with applicable Indian law, including any Government restrictions on transfer
-          to specific countries, and limit access to operators who need it to run the service.
+          The platform is hosted on infrastructure operated by Hetzner, together with MongoDB Atlas
+          Flex for database hosting. Personal data may therefore be stored or processed outside
+          India. AI feature requests may also be processed by AI infrastructure providers outside
+          India for the time needed to generate a response. We take steps consistent with applicable
+          Indian law, including any Government restrictions on transfer to specific countries, and
+          limit access to operators who need it to run the service.
         </p>
       </LegalSection>
 
@@ -221,7 +273,9 @@ export default function PrivacyPage() {
           <li>
             <strong className="font-semibold text-theme-primary">Interview, coaching, PrepPath, resume drafts:</strong>{" "}
             while your account is active or until you delete that content / withdraw consent for
-            that purpose.
+            that purpose. Content sent to AI providers for inference is configured for no model
+            training and no routine retention after processing (see Section 6); copies we keep for
+            your history remain until you erase them or close your account.
           </li>
           <li>
             <strong className="font-semibold text-theme-primary">Billing &amp; entitlements:</strong>{" "}
@@ -267,13 +321,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className="font-semibold text-theme-primary">Grievance redressal</strong> —
-            contact us using the details in Section 1; we aim to resolve grievances within a
-            reasonable period not exceeding 90 days
-          </li>
-          <li>
-            <strong className="font-semibold text-theme-primary">Complaint to the Board</strong> —
-            you may complain to the Data Protection Board of India if you are not satisfied with
-            our response
+            contact us using the details in Section 1; see Section 9A for how we resolve grievances
           </li>
         </ul>
         <p>
@@ -289,6 +337,71 @@ export default function PrivacyPage() {
           request. We may retain records required for payments, security, or law even after an
           erasure request.
         </p>
+        <p>
+          Under section 13(3) of the Digital Personal Data Protection Act, 2023:{" "}
+          <em>
+            “The Data Principal shall exhaust the opportunity of redressing her grievance under
+            this section before approaching the Board.”
+          </em>{" "}
+          After you have exhausted our grievance redressal process, you may make a complaint to the{" "}
+          <strong className="font-semibold text-theme-primary">Data Protection Board of India</strong>
+          . Under section 27(1)(b) of the Act, the Board may, on a complaint made by a Data Principal
+          in respect of a personal data breach or a breach in observance by a Data Fiduciary of its
+          obligations in relation to her personal data or the exercise of her rights under the
+          provisions of this Act (or on a reference made to it by the Central Government or a State
+          Government, or in compliance of the directions of any court), inquire into such breach and
+          impose penalty as provided in this Act.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="9A. How we resolve grievances">
+        <p>
+          {LEGAL_OPERATOR} maintains the following internal process to redress privacy and personal
+          data grievances for the general platform:
+        </p>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>
+            <strong className="font-semibold text-theme-primary">Submit your grievance</strong> by
+            email to{" "}
+            <a className="text-theme-accent underline" href={`mailto:${DEVOMATION_AI_EMAIL}`}>
+              {DEVOMATION_AI_EMAIL}
+            </a>{" "}
+            or via the{" "}
+            <Link className="text-theme-accent underline" to={legalPath("/contact")}>
+              Contact Us
+            </Link>{" "}
+            page. Please include: (a) the email address linked to your account; (b) a clear
+            description of the issue or right you wish to exercise (access, correction, erasure,
+            withdrawal of consent, or other); and (c) any supporting details or screenshots.
+          </li>
+          <li>
+            <strong className="font-semibold text-theme-primary">Acknowledgement</strong> — we aim to
+            acknowledge receipt of your grievance within 3 to 5 business working days and assign a
+            reference for follow-up.
+          </li>
+          <li>
+            <strong className="font-semibold text-theme-primary">Identity verification</strong> — we
+            verify that the requester is the Data Principal (or an authorised nominee, where
+            applicable) before disclosing or changing personal data.
+          </li>
+          <li>
+            <strong className="font-semibold text-theme-primary">Investigation</strong> — we review
+            relevant account records, processing activity, and processor instructions as needed to
+            understand the grievance and determine an appropriate response.
+          </li>
+          <li>
+            <strong className="font-semibold text-theme-primary">Resolution &amp; response</strong> —
+            we aim to complete redressal and respond in writing (email) within a reasonable period{" "}
+            <strong className="font-semibold text-theme-primary">not exceeding 90 days</strong> from
+            receipt, explaining the outcome and any actions taken (for example correction, erasure,
+            or why a request cannot be fulfilled under applicable law).
+          </li>
+          <li>
+            <strong className="font-semibold text-theme-primary">Escalation to the Board</strong> —
+            if you remain dissatisfied after exhausting this process, you may approach the Data
+            Protection Board of India as provided under the Act (see Section 9 above).
+          </li>
+        </ol>
       </LegalSection>
 
       <LegalSection title="10. How to withdraw consent or close your account">
@@ -303,13 +416,26 @@ export default function PrivacyPage() {
           law (for example certain billing records). Some features will stop working if the data
           they need can no longer be processed.
         </p>
+        <p>
+          If you have a paid / premium plan and you withdraw consent or close your account,{" "}
+          <strong className="font-semibold text-theme-primary">
+            unused premium time is not refunded
+          </strong>{" "}
+          and payment already made will not be processed back, except where a refund is required
+          under our{" "}
+          <Link className="text-theme-accent underline" to={legalPath("/refund")}>
+            Cancellation &amp; Refund Policy
+          </Link>
+          .
+        </p>
       </LegalSection>
 
       <LegalSection title="11. Children">
         <p>
-          The general platform is intended for users who are 18 years of age or older. We do not
-          knowingly offer the service to children. If you believe a child has provided personal
-          data, contact us and we will take appropriate steps to delete it.
+          The general platform is intended for users who are 18 years of age or older. Before
+          sign-in, you must affirm that you are 18+. We store that affirmation with your account
+          record. We do not knowingly offer the service to children. If you believe a child has
+          provided personal data, contact us and we will take appropriate steps to delete it.
         </p>
       </LegalSection>
 

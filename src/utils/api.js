@@ -117,6 +117,16 @@ export const authAPI = {
       privacyPolicyVersion,
       accepted,
     }),
+  completePendingPrivacy: ({ privacyPolicyVersion, accepted = true }) =>
+    API.post('/api/auth/complete-pending-privacy', {
+      privacyPolicyVersion,
+      accepted,
+    }),
+  cancelPendingPrivacy: () => API.post('/api/auth/cancel-pending-privacy'),
+  acceptAgeConfirmation: ({ confirmed = true } = {}) =>
+    API.post('/api/auth/age-confirmation', {
+      confirmed,
+    }),
   acceptFeatureConsent: ({ feature, version, accepted = true }) =>
     API.post('/api/auth/feature-consent', {
       feature,
@@ -198,6 +208,8 @@ export const companyAPI = {
   },
 
   getPlatformPrepCatalog: () => API.get("/api/companies/platform-prep-catalog"),
+  /** /general-only companies created by platform admin (no campus visit). */
+  getPlatformListedCompanies: () => API.get("/api/companies/platform-listed"),
   getPlatformContent: (id) =>
     API.get(`/api/companies/platform-content/${encodeURIComponent(String(id || ""))}`),
   savePlatformContent: (id, payload) =>
@@ -652,6 +664,12 @@ export const adminAPI = {
 export const platformAdminAPI = {
   getStats: () => API.get("/api/admin/platform/stats"),
   getVisitors: (config) => API.get("/api/admin/platform/visitors", config),
+  generateCompanyAbout: (payload) =>
+    API.post("/api/admin/platform/companies/generate-about", payload, {
+      timeout: 120000,
+    }),
+  createPlatformCompany: (payload) =>
+    API.post("/api/admin/platform/companies", payload),
   getRuntimeSecrets: () => API.get("/api/admin/platform/runtime-secrets"),
   updateRuntimeSecret: (id, value) =>
     API.put(`/api/admin/platform/runtime-secrets/${encodeURIComponent(id)}`, { value }),
@@ -937,6 +955,8 @@ export const prepPathAPI = {
     }),
   listPlans: () => API.get("/api/prep-path/plans"),
   getPlan: (id) => API.get(`/api/prep-path/plans/${encodeURIComponent(String(id || ""))}`),
+  deletePlan: (id) =>
+    API.delete(`/api/prep-path/plans/${encodeURIComponent(String(id || ""))}`),
   getResumeDigest: () => API.get("/api/prep-path/resume-digest"),
   deleteResumeDigest: (digestId) =>
     digestId
@@ -1230,6 +1250,10 @@ export const interviewAPI = {
     interviewAnalyticsPromises.delete(`${base}:v2`);
   },
   deleteMyInterviewAnalytics: () => interviewHttp.delete("/api/interview/analytics"),
+  deleteInterviewSession: (sessionId) =>
+    interviewHttp.delete(
+      `/api/interview/session/${encodeURIComponent(String(sessionId || ""))}`
+    ),
   getSlotAvailability: () => interviewHttp.get("/api/interview/slot-bookings/availability"),
   getMySlotBookings: () => interviewHttp.get("/api/interview/slot-bookings/mine"),
   getSlotBookingStatus: (customRounds) =>
@@ -1252,6 +1276,11 @@ export const interviewAPI = {
     interviewHttp.get("/api/interview/behavioral-coach/analytics", {
       params: { limit: params.limit },
     }),
+  deleteBehavioralCoachAttempt: (attemptId, params = {}) =>
+    interviewHttp.delete(
+      `/api/interview/behavioral-coach/attempts/${encodeURIComponent(String(attemptId || ""))}`,
+      { params: { limit: params.limit } }
+    ),
   listOpenPeerSessions: (params = {}) =>
     interviewHttp.get("/api/interview/peer-sessions/open", {
       params: { sessionType: params.sessionType },

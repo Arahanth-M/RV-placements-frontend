@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
+import {
+  FaCheckCircle,
+  FaExclamationTriangle,
+  FaSpinner,
+  FaTrash,
+} from "react-icons/fa";
 import {
   CartesianGrid,
   Line,
@@ -23,6 +28,7 @@ import { useFeatureConsent } from "../hooks/useFeatureConsent.js";
 import BrandLogo from "./BrandLogo.jsx";
 import FeatureConsentInline from "./FeatureConsentInline.jsx";
 import PaywallModal from "./PaywallPanel.jsx";
+import PlatformEnhanceConfirmModal from "./platform/PlatformEnhanceConfirmModal.jsx";
 import {
   PageBackButton,
   PageBackNavRow,
@@ -416,6 +422,8 @@ export default function BehavioralCoachPage() {
   const [analytics, setAnalytics] = useState(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [expandedAttemptId, setExpandedAttemptId] = useState("");
+  const [confirmDeleteAttempt, setConfirmDeleteAttempt] = useState(null);
+  const [deletingAttemptId, setDeletingAttemptId] = useState("");
 
   const testEmailLocked =
     user?.testEmailAccess?.active === true && user.testEmailAccess.behavioralRemaining === 0;
@@ -506,6 +514,39 @@ export default function BehavioralCoachPage() {
       setAnalyticsLoading(false);
     }
   }, [user?.userId, user?._id]);
+
+  const requestDeleteAttempt = useCallback((attempt) => {
+    const id = String(attempt?.id || "").trim();
+    if (!id) return;
+    setConfirmDeleteAttempt({
+      id,
+      label: `${focusLabelFor(attempt.focus)} · ${formatAttemptDate(attempt.createdAt)}`,
+    });
+  }, []);
+
+  const confirmDeleteAttemptAction = useCallback(async () => {
+    const attemptId = String(confirmDeleteAttempt?.id || "").trim();
+    if (!attemptId || deletingAttemptId) return;
+    setDeletingAttemptId(attemptId);
+    setError("");
+    try {
+      const { data } = await interviewAPI.deleteBehavioralCoachAttempt(attemptId, {
+        limit: 40,
+      });
+      setAnalytics(data);
+      if (expandedAttemptId === attemptId) setExpandedAttemptId("");
+      setConfirmDeleteAttempt(null);
+    } catch (err) {
+      setError(
+        err?.response?.data?.error ||
+          err?.message ||
+          "Failed to delete practice attempt."
+      );
+      setConfirmDeleteAttempt(null);
+    } finally {
+      setDeletingAttemptId("");
+    }
+  }, [confirmDeleteAttempt, deletingAttemptId, expandedAttemptId]);
 
   const openAnalytics = async () => {
     setPhase(PHASE_ANALYTICS);
@@ -661,6 +702,22 @@ export default function BehavioralCoachPage() {
         }
         pricingPath={appPath("/pricing")}
         feature="behavioral_coach"
+      />
+      <PlatformEnhanceConfirmModal
+        open={Boolean(confirmDeleteAttempt)}
+        title="Delete this practice?"
+        message={`This permanently deletes "${
+          confirmDeleteAttempt?.label || "this practice"
+        }" from your behavioural coach history. This cannot be undone.`}
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        variant="danger"
+        busy={Boolean(deletingAttemptId)}
+        onCancel={() => {
+          if (deletingAttemptId) return;
+          setConfirmDeleteAttempt(null);
+        }}
+        onConfirm={confirmDeleteAttemptAction}
       />
       <div className={pageShellInnerClass}>
         <PageBackNavRow>
@@ -916,17 +973,21 @@ export default function BehavioralCoachPage() {
                     <div className="space-y-2">
                       {(analytics.attempts || []).map((attempt) => {
                         const open = expandedAttemptId === attempt.id;
+                        const rowBusy =
+                          deletingAttemptId === attempt.id || Boolean(deletingAttemptId);
                         return (
                           <div
                             key={attempt.id}
                             className="rounded-xl border border-theme bg-theme-hero/50 overflow-hidden"
                           >
+                            <div className="flex items-start gap-1 px-2 py-1">
                             <button
                               type="button"
                               onClick={() =>
                                 setExpandedAttemptId(open ? "" : attempt.id)
                               }
-                              className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left"
+                              disabled={Boolean(deletingAttemptId)}
+                              className="flex min-w-0 flex-1 items-start justify-between gap-3 px-2 py-2 text-left disabled:opacity-60"
                             >
                               <div className="min-w-0">
                                 <p className="text-xs font-semibold uppercase tracking-wider text-theme-accent">
@@ -951,6 +1012,25 @@ export default function BehavioralCoachPage() {
                                 </p>
                               </div>
                             </button>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                requestDeleteAttempt(attempt);
+                              }}
+                              disabled={rowBusy}
+                              className="mt-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/40"
+                              title="Delete this practice permanently"
+                              aria-label="Delete this behavioural coach practice"
+                            >
+                              {deletingAttemptId === attempt.id ? (
+                                <FaSpinner className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <FaTrash className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            </div>
                             {open ? (
                               <div className="space-y-3 border-t border-theme px-4 py-3">
                                 {(attempt.starBreakdown || []).map((dim) => (

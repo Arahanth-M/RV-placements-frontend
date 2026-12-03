@@ -54,9 +54,12 @@ const Login = () => {
     );
   }, [isAdminRoute, location.hash, location.pathname, location.search]);
 
-  const handleGoogleSignIn = (intent) => {
+  const handleGoogleSignIn = (intent, options = {}) => {
     persistRedirectForLogin();
-    login(false, { intent });
+    login(false, {
+      intent,
+      age18Confirmed: options?.age18Confirmed === true,
+    });
   };
 
   useEffect(() => {
@@ -102,8 +105,8 @@ const Login = () => {
               </div>
             ) : null}
             <SignInPanel
-              onCollege={() => handleGoogleSignIn(LOGIN_INTENT_CAMPUS)}
-              onGeneral={() => handleGoogleSignIn(LOGIN_INTENT_GENERAL)}
+              onCollege={(opts) => handleGoogleSignIn(LOGIN_INTENT_CAMPUS, opts)}
+              onGeneral={(opts) => handleGoogleSignIn(LOGIN_INTENT_GENERAL, opts)}
             />
           </div>
         </div>

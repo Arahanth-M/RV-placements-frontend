@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { FaSpinner, FaTrash } from "react-icons/fa";
 import { useAuth } from "../utils/AuthContext";
 import { interviewAPI } from "../utils/api";
 import InterviewAnalytics from "./InterviewAnalytics";
@@ -10,6 +11,7 @@ import {
 } from "./InterviewHistoryAnswer";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
+import PlatformEnhanceConfirmModal from "./platform/PlatformEnhanceConfirmModal.jsx";
 import {
   PageBackButton,
   PageBackNavRow,
@@ -155,6 +157,8 @@ function AIInterviews({ embedded = false, hideSlotsTab = false } = {}) {
   );
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [confirmDeleteSession, setConfirmDeleteSession] = useState(null);
+  const [deletingSessionId, setDeletingSessionId] = useState("");
 
   const setActiveTab = useCallback(
     (tabId) => {
@@ -258,6 +262,57 @@ function AIInterviews({ embedded = false, hideSlotsTab = false } = {}) {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   };
+
+  const requestDeleteSession = useCallback((session) => {
+    const id = String(session?._id || "").trim();
+    if (!id) return;
+    setConfirmDeleteSession({
+      id,
+      label: `${session.companyName || "Interview"} · ${statusLabel(session.status)}`,
+    });
+  }, []);
+
+  const confirmDeleteSessionAction = useCallback(async () => {
+    const sessionId = String(confirmDeleteSession?.id || "").trim();
+    if (!sessionId || deletingSessionId) return;
+    setDeletingSessionId(sessionId);
+    setError("");
+    try {
+      await interviewAPI.deleteInterviewSession(sessionId);
+      interviewAPI.invalidateInterviewSessionDetailCache?.(sessionId);
+      interviewAPI.invalidateUserInterviewSummaryCache?.(user?.userId);
+      interviewAPI.invalidateUserInterviewAnalyticsCache?.(user?.userId);
+
+      const remainingOnPage = sessions.filter((row) => String(row._id) !== sessionId);
+      const nextTotal = Math.max(0, total - 1);
+      setTotal(nextTotal);
+
+      if (remainingOnPage.length > 0) {
+        setSessions(remainingOnPage);
+      } else if (page > 1 && nextTotal > 0) {
+        await fetchSessions(page - 1);
+      } else {
+        setSessions([]);
+        if (nextTotal > 0) {
+          await fetchSessions(1);
+        }
+      }
+      setConfirmDeleteSession(null);
+    } catch (err) {
+      setError(err?.response?.data?.error || "Failed to delete interview. Please try again.");
+      setConfirmDeleteSession(null);
+    } finally {
+      setDeletingSessionId("");
+    }
+  }, [
+    confirmDeleteSession,
+    deletingSessionId,
+    fetchSessions,
+    page,
+    sessions,
+    total,
+    user?.userId,
+  ]);
 
   const navigate = useNavigate();
   
@@ -392,7 +447,13 @@ function AIInterviews({ embedded = false, hideSlotsTab = false } = {}) {
                       aria-busy={pageLoading}
                     >
                       {sessions.map((session) => (
-                        <InterviewSessionCard key={session._id} session={session} />
+                        <InterviewSessionCard
+                          key={session._id}
+                          session={session}
+                          onRequestDelete={requestDeleteSession}
+                          deleting={deletingSessionId === String(session._id)}
+                          deleteDisabled={Boolean(deletingSessionId)}
+                        />
                       ))}
                     </div>
                     {pageLoading ? (
@@ -414,6 +475,22 @@ function AIInterviews({ embedded = false, hideSlotsTab = false } = {}) {
           </div>
         </div>
       )}
+        <PlatformEnhanceConfirmModal
+          open={Boolean(confirmDeleteSession)}
+          title="Delete this interview?"
+          message={`This permanently deletes "${
+            confirmDeleteSession?.label || "this interview"
+          }" from your history. This cannot be undone.`}
+          confirmLabel="Delete permanently"
+          cancelLabel="Cancel"
+          variant="danger"
+          busy={Boolean(deletingSessionId)}
+          onCancel={() => {
+            if (deletingSessionId) return;
+            setConfirmDeleteSession(null);
+          }}
+          onConfirm={confirmDeleteSessionAction}
+        />
         </div>
   );
 
@@ -440,7 +517,12 @@ function statusLabel(status) {
   return "In Progress";
 }
 
-function InterviewSessionCard({ session }) {
+function InterviewSessionCard({
+  session,
+  onRequestDelete,
+  deleting = false,
+  deleteDisabled = false,
+}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { appPath, isGeneral } = useTenantShell();
@@ -506,8 +588,9 @@ function InterviewSessionCard({ session }) {
   };
 
   return (
+    <div className="flex items-start gap-1.5">
     <details
-      className="rounded-lg border border-theme p-3 bg-theme-input"
+      className="min-w-0 flex-1 rounded-lg border border-theme p-3 bg-theme-input"
       onToggle={handleToggle}
     >
       <summary className="cursor-pointer text-sm font-semibold text-theme-primary">
@@ -683,6 +766,25 @@ function InterviewSessionCard({ session }) {
         )}
       </div>
     </details>
+    <button
+      type="button"
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onRequestDelete?.(sessionData);
+      }}
+      disabled={deleting || deleteDisabled}
+      className="mt-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/40"
+      title="Delete this interview permanently"
+      aria-label={`Delete interview for ${sessionData.companyName || "company"}`}
+    >
+      {deleting ? (
+        <FaSpinner className="h-3.5 w-3.5 animate-spin" />
+      ) : (
+        <FaTrash className="h-3.5 w-3.5" />
+      )}
+    </button>
+    </div>
   );
 }
 

@@ -265,6 +265,9 @@ export const AuthProvider = ({ children }) => {
     if (options?.selectAccount !== false) {
       params.set("prompt", "select_account");
     }
+    if (options?.age18Confirmed === true) {
+      params.set("age18", "1");
+    }
     const qs = params.toString();
     const path = isAdmin ? "/api/auth/google/admin" : "/api/auth/google";
     const authUrl = `${BASE_URL}${path}${qs ? `?${qs}` : ""}`;

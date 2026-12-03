@@ -7,9 +7,21 @@ import { resolveLogoDomainFromName } from "./companyLogoDomains";
  */
 export const LIST_LOGO_PIXEL_SIZE = 72;
 
-/** Neutral blank tile — never show company initials while logos load or fail. */
-export function getDefaultLogoSrc(_name) {
-  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23E2E8F0'/%3E%3C/svg%3E`;
+/**
+ * Letter avatar when logo.dev has no match (first A–Z / 0–9 of the company name).
+ * Neutral muted tile if the name has no usable character.
+ */
+export function getDefaultLogoSrc(name) {
+  const letter = String(name || "")
+    .trim()
+    .replace(/^[^a-zA-Z0-9]+/, "")
+    .charAt(0)
+    .toUpperCase();
+  if (!letter) {
+    return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23E2E8F0'/%3E%3C/svg%3E`;
+  }
+  const safe = encodeURIComponent(letter);
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23E2E8F0'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' font-family='system-ui%2CSegoe UI%2Csans-serif' font-size='22' font-weight='700' fill='%23475569'%3E${safe}%3C/text%3E%3C/svg%3E`;
 }
 
 function normalizeDomain(domain) {

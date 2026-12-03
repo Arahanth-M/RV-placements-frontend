@@ -11,7 +11,7 @@ import {
  * Results stay in memory, so leaving a company and coming back paints immediately.
  *
  * While a logo is still fetching, a neutral shimmer is shown — never initials text.
- * If no logo is available, a blank muted tile is used instead of company initials.
+ * If no logo is available, a letter avatar (first character of the name) is used.
  * @param {Object} company - { name, domain? }
  * @param {string} [className] - applied to the img
  * @param {string} [alt] - alt text (defaults to company name or "Company logo")

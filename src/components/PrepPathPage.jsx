@@ -12,6 +12,7 @@ import {
   FaHistory,
   FaSpinner,
   FaTimes,
+  FaTrash,
 } from "react-icons/fa";
 import { companyAPI, prepPathAPI } from "../utils/api";
 import { useAuth } from "../utils/AuthContext";
@@ -44,6 +45,7 @@ import { useFeatureConsent } from "../hooks/useFeatureConsent.js";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import FeatureConsentInline from "./FeatureConsentInline.jsx";
 import PaywallModal from "./PaywallPanel.jsx";
+import PlatformEnhanceConfirmModal from "./platform/PlatformEnhanceConfirmModal.jsx";
 import ThemedSelect from "./ThemedSelect.jsx";
 import {
   PageBackButton,
@@ -1198,6 +1200,8 @@ function PrepPathPage() {
   const [paywallFeature, setPaywallFeature] = useState("prep_path");
   const [paywallCategoryId, setPaywallCategoryId] = useState("");
   const [loadingPlanId, setLoadingPlanId] = useState("");
+  const [confirmDeletePlan, setConfirmDeletePlan] = useState(null);
+  const [deletingPlanId, setDeletingPlanId] = useState("");
   const [formPeerDemand, setFormPeerDemand] = useState(null);
   const [studyPromptOpen, setStudyPromptOpen] = useState(false);
   const [pendingPlan, setPendingPlan] = useState(null);
@@ -1402,6 +1406,69 @@ function PrepPathPage() {
       setLoadingPlanId("");
     }
   };
+
+  const requestDeleteHistoryPlan = useCallback((plan) => {
+    const id = String(plan?._id || "").trim();
+    if (!id) return;
+    setConfirmDeletePlan({
+      id,
+      label: `${plan.companyName || "Plan"} · ${trackLabel(plan.track)} · ${plan.role || ""}`.trim(),
+    });
+  }, []);
+
+  const confirmDeleteHistoryPlan = useCallback(async () => {
+    const planId = String(confirmDeletePlan?.id || "").trim();
+    if (!planId || deletingPlanId) return;
+    setDeletingPlanId(planId);
+    setError("");
+    try {
+      const res = await prepPathAPI.deletePlan(planId);
+      const nextHistory = Array.isArray(res?.data?.plans) ? res.data.plans : [];
+      setHistory(nextHistory);
+
+      if (String(activePlan?._id || "") === planId) {
+        setActivePlan(null);
+        setStudyPromptOpen(false);
+        setPendingPlan(null);
+        setSelectedStudyOption(null);
+        selectedStudyOptionRef.current = null;
+      }
+      if (String(pendingPlan?._id || "") === planId) {
+        setPendingPlan(null);
+        setStudyPromptOpen(false);
+        setSelectedStudyOption(null);
+        selectedStudyOptionRef.current = null;
+      }
+
+      try {
+        if (typeof localStorage !== "undefined") {
+          localStorage.removeItem(`prepPath:progress:${planId}`);
+        }
+      } catch {
+        /* ignore local storage failures */
+      }
+
+      try {
+        const q = await prepPathAPI.getQuota(isGeneral ? { scope: "platform" } : {});
+        if (q?.data?.quota) setQuota(q.data.quota);
+      } catch {
+        /* keep existing quota if refresh fails */
+      }
+
+      setConfirmDeletePlan(null);
+    } catch (err) {
+      setError(err?.response?.data?.error || "Failed to delete PrepPath plan.");
+      setConfirmDeletePlan(null);
+    } finally {
+      setDeletingPlanId("");
+    }
+  }, [
+    activePlan?._id,
+    confirmDeletePlan,
+    deletingPlanId,
+    isGeneral,
+    pendingPlan?._id,
+  ]);
 
   const applyingScheduleRef = useRef(false);
 
@@ -2023,28 +2090,53 @@ function PrepPathPage() {
             <ul className="flex w-full flex-col gap-1">
               {history.map((p) => {
                 const isActive = activePlan && String(activePlan._id) === String(p._id);
+                const rowBusy =
+                  loadingPlanId === String(p._id) || deletingPlanId === String(p._id);
                 return (
                   <li key={p._id} className="w-full">
-                    <button
-                      type="button"
-                      onClick={() => openHistoryPlan(p._id)}
-                      title={`${p.companyName} · ${trackLabel(p.track)} · ${p.role} · ${formatPlanDate(p.createdAt)} · ${p.days}d × ${p.hoursPerDay}h`}
-                      className={`flex w-full items-center gap-1.5 rounded-md border px-2 py-1.5 text-left transition-colors ${
+                    <div
+                      className={`flex w-full items-center gap-1 rounded-md border px-1.5 py-1 transition-colors ${
                         isActive
                           ? "border-theme-accent/60 bg-theme-hero"
                           : "border-theme/70 bg-transparent hover:border-theme-accent/40 hover:bg-theme-hero/60"
                       }`}
                     >
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-theme-primary">
-                        {p.companyName} · {trackLabel(p.track)} · {p.role}
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap text-[10px] text-theme-muted">
-                        {formatPlanDate(p.createdAt)} · {p.days}d×{p.hoursPerDay}h
-                      </span>
-                      {loadingPlanId === String(p._id) ? (
-                        <FaSpinner className="h-3 w-3 shrink-0 animate-spin text-theme-muted" />
-                      ) : null}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => openHistoryPlan(p._id)}
+                        disabled={Boolean(deletingPlanId)}
+                        title={`${p.companyName} · ${trackLabel(p.track)} · ${p.role} · ${formatPlanDate(p.createdAt)} · ${p.days}d × ${p.hoursPerDay}h`}
+                        className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1 text-left disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-xs font-medium text-theme-primary">
+                          {p.companyName} · {trackLabel(p.track)} · {p.role}
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap text-[10px] text-theme-muted">
+                          {formatPlanDate(p.createdAt)} · {p.days}d×{p.hoursPerDay}h
+                        </span>
+                        {loadingPlanId === String(p._id) ? (
+                          <FaSpinner className="h-3 w-3 shrink-0 animate-spin text-theme-muted" />
+                        ) : null}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          requestDeleteHistoryPlan(p);
+                        }}
+                        disabled={rowBusy || Boolean(deletingPlanId)}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/40"
+                        title="Delete this PrepPath permanently"
+                        aria-label={`Delete PrepPath for ${p.companyName || "plan"}`}
+                      >
+                        {deletingPlanId === String(p._id) ? (
+                          <FaSpinner className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <FaTrash className="h-3 w-3" />
+                        )}
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -2052,6 +2144,22 @@ function PrepPathPage() {
           )}
         </div>
       </aside>
+      <PlatformEnhanceConfirmModal
+        open={Boolean(confirmDeletePlan)}
+        title="Delete this PrepPath?"
+        message={`This permanently deletes "${
+          confirmDeletePlan?.label || "this plan"
+        }" from your history. This cannot be undone.`}
+        confirmLabel="Delete permanently"
+        cancelLabel="Cancel"
+        variant="danger"
+        busy={Boolean(deletingPlanId)}
+        onCancel={() => {
+          if (deletingPlanId) return;
+          setConfirmDeletePlan(null);
+        }}
+        onConfirm={confirmDeleteHistoryPlan}
+      />
       <PaywallModal
         open={paywallOpen}
         onClose={() => setPaywallOpen(false)}

@@ -1,8 +1,5 @@
 import { Link } from "react-router-dom";
-import {
-  DEVOMATION_AI_EMAIL,
-  PLATFORM_CONTACT_EMAIL,
-} from "../../utils/constants";
+import { DEVOMATION_AI_EMAIL } from "../../utils/constants";
 import LegalPageLayout, { LegalSection } from "./LegalPageLayout.jsx";
 import { LEGAL_BRAND, useLegalPath } from "./legalMeta.js";
 
@@ -27,7 +24,8 @@ export default function RefundPage() {
       <LegalSection title="When a refund is available">
         <p>
           Refunds are issued only if the payment fails or if a technical issue prevents us from
-          delivering the paid access you purchased. No other reason qualifies for a refund.
+          delivering the paid access you purchased, and only when you report that issue to us
+          within 5 working days. No other reason qualifies for a refund.
         </p>
       </LegalSection>
 
@@ -36,18 +34,20 @@ export default function RefundPage() {
           Successful payments that grant access are final. We do not refund change of mind, unused
           time, or partial use. If Razorpay shows a failed payment, you are not charged and no
           refund is needed. If you were charged because of a payment failure or a technical issue
-          on our side, we will refund that charge.
+          on our side, we will refund that charge only when the payment-failure / technical issue
+          is reported to us within 5 working days. After that window, no refund will be possible.
         </p>
       </LegalSection>
 
       <LegalSection title="How to request a refund">
         <p>
-          Email{" "}
-          <a className="text-theme-accent underline" href={`mailto:${PLATFORM_CONTACT_EMAIL}`}>
-            {PLATFORM_CONTACT_EMAIL}
+          For payment issues, email{" "}
+          <a className="text-theme-accent underline" href={`mailto:${DEVOMATION_AI_EMAIL}`}>
+            {DEVOMATION_AI_EMAIL}
           </a>{" "}
-          with your account email, Razorpay payment ID, and a short description of the payment
-          failure or technical issue. You can also use{" "}
+          within 5 working days with your account email, Razorpay payment ID, and a short
+          description of the payment failure or technical issue. Requests made after 5 working days
+          cannot be processed for a refund. You can also use{" "}
           <Link className="text-theme-accent underline" to={legalPath("/contact")}>
             Contact Us
           </Link>
@@ -57,10 +57,10 @@ export default function RefundPage() {
 
       <LegalSection title="Processing timeline and method">
         <p>
-          Eligible refunds are initiated within 5–7 business days after we confirm the payment
-          failure or technical issue. The amount is returned to the original payment method through
-          Razorpay. Bank or UPI display time may take additional days depending on your provider.
-          Confirmed refunds revoke the related paid entitlement.
+          Eligible refunds (reported within 5 working days) are initiated within 5 working days
+          after we confirm the payment failure or technical issue. The amount is returned to the
+          original payment method through Razorpay. Bank or UPI display time may take additional
+          days depending on your provider. Confirmed refunds revoke the related paid entitlement.
         </p>
       </LegalSection>
 
