@@ -53,6 +53,22 @@ describe("platform admin tenant access", () => {
     expect(getProductHomePathForUser(generalStudent)).toBe("/general");
   });
 
+  it("keeps @rvce.edu.in accounts that are not on the student roster out of the campus shell", () => {
+    const notOnRoster = { email: "staff@rvce.edu.in", campusAccess: false };
+    expect(canAccessRvceTenant(notOnRoster)).toBe(false);
+    expect(isOnboardedInstitutionUser(notOnRoster)).toBe(false);
+    expect(canAccessGeneralTenant(notOnRoster)).toBe(true);
+    expect(getAppHomePathForUser(notOnRoster)).toBe("/general");
+
+    // Roster students, admins and SPCs get `true`; an unchecked roster (`null`) does not lock anyone out.
+    expect(canAccessRvceTenant({ email: "s@rvce.edu.in", campusAccess: true })).toBe(true);
+    expect(canAccessRvceTenant({ email: "s@rvce.edu.in", campusAccess: null })).toBe(true);
+    // A non-RVCE address never gets in, even with the flag set.
+    expect(canAccessRvceTenant({ email: "s@gmail.com", campusAccess: true })).toBe(false);
+    // Platform owners are unaffected.
+    expect(canAccessRvceTenant({ ...owner, campusAccess: false })).toBe(true);
+  });
+
   it("keeps an active test email on the public platform", () => {
     const testEmail = {
       email: "student@rvce.edu.in",

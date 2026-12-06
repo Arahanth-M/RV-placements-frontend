@@ -153,6 +153,7 @@ import {
   PREP_FOCUS_HIGHLIGHT_CLASS,
   scrollFocusNode,
 } from "../../utils/prepPathCompanyFocus.js";
+import QuestionReportButton from "../QuestionReportButton.jsx";
 
 function questionTextIsPresent(value) {
   return String(value ?? "").trim().length > 0;
@@ -168,6 +169,7 @@ function InterviewTab({
   placementCompanyVisitId,
   placementCluster,
   focusQuery = "",
+  focusQuestionId = "",
   /** General platform: `"questions"` | `"experience"`; college: null (both). */
   generalSection = null,
 }) {
@@ -1138,14 +1140,25 @@ function InterviewTab({
   const visibleInterviewProcess = interviewProcess.filter(experienceVisible);
 
   useEffect(() => {
-    const qIdx = findFocusIndex(interviewQuestions, focusQuery, (q) =>
-      typeof q === "string" ? q : String(q?.question || q || "")
-    );
+    // An exact question id (from an admin report link) wins over text matching.
+    const idIndex = focusQuestionId
+      ? (Array.isArray(company.interviewQuestions_id)
+          ? company.interviewQuestions_id
+          : []
+        ).indexOf(focusQuestionId)
+      : -1;
+    const qIdx =
+      idIndex >= 0
+        ? idIndex
+        : findFocusIndex(interviewQuestions, focusQuery, (q) =>
+            typeof q === "string" ? q : String(q?.question || q || "")
+          );
     if (qIdx >= 0) {
       setActiveInterviewPrepRoleKey(String(interviewPrepRoleKeys[qIdx] ?? ""));
       setOpenIndexQ(qIdx);
       setFocusedProcessIndex(-1);
-      scrollFocusNode(questionRowRefs.current[qIdx]);
+      // The list can still be switching role tabs; wait a beat before scrolling.
+      setTimeout(() => scrollFocusNode(questionRowRefs.current[qIdx]), 150);
       return;
     }
     const pIdx = findFocusIndex(
@@ -1158,7 +1171,7 @@ function InterviewTab({
       setFocusedProcessIndex(pIdx);
       scrollFocusNode(processRowRefs.current[pIdx]);
     }
-  }, [focusQuery, company]);
+  }, [focusQuery, focusQuestionId, company]);
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-5 sm:space-y-6 text-slate-200">
@@ -1224,7 +1237,9 @@ function InterviewTab({
                 }}
                 data-interview-question
                 className={`interview-question-row border border-slate-700 rounded-lg bg-slate-800/60 min-w-0 overflow-hidden ${
-                  focusQuery && openIndexQ === index ? PREP_FOCUS_HIGHLIGHT_CLASS : ""
+                  (focusQuery || focusQuestionId) && openIndexQ === index
+                    ? PREP_FOCUS_HIGHLIGHT_CLASS
+                    : ""
                 }`}
               >
                 <div className="flex items-center gap-1 sm:gap-2">
@@ -1246,6 +1261,21 @@ function InterviewTab({
                       {openIndexQ === index ? "−" : "+"}
                     </span>
                   </button>
+                  {isGeneral && !isAdmin ? (
+                    <div className="pr-2" onClick={(e) => e.stopPropagation()}>
+                      <QuestionReportButton
+                        key={company.interviewQuestions_id?.[index] || index}
+                        companyId={company._id}
+                        field="interviewQuestions"
+                        questionId={company.interviewQuestions_id?.[index]}
+                        existingReport={
+                          company.myQuestionReports?.[company.interviewQuestions_id?.[index]] ||
+                          null
+                        }
+                        questionLabel={`interview question ${displayNumber}`}
+                      />
+                    </div>
+                  ) : null}
                   {isAdmin && (
                     <div className="flex items-center gap-1 pr-2" onClick={(e) => e.stopPropagation()}>
                       <button

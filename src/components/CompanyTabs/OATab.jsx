@@ -286,6 +286,7 @@ import { adminCompanyVisitOpts, companyContentAdminAPI } from "../../utils/api";
 import LanguageSolutionPanel from "../LanguageSolutionPanel";
 import McqPracticeCard from "./McqPracticeCard.jsx";
 import PlatformQuestionEditModal from "../platform/PlatformQuestionEditModal.jsx";
+import QuestionReportButton from "../QuestionReportButton.jsx";
 import PlatformMcqEditModal, {
   platformMcqEditDraft,
   platformMcqEditPayload,
@@ -353,6 +354,7 @@ function OATab({
   placementCompanyVisitId,
   placementCluster,
   focusQuery = "",
+  focusQuestionId = "",
 }) {
   const [showModal, setShowModal] = useState(false);
   const [question, setQuestion] = useState("");
@@ -983,13 +985,21 @@ function OATab({
   }, [safeCompany._id]);
 
   useEffect(() => {
-    const idx = findFocusIndex(parsedQuestions, focusQuery);
+    // An exact question id (from an admin report link) wins over text matching.
+    const idIndex = focusQuestionId
+      ? (Array.isArray(safeCompany.onlineQuestions_id)
+          ? safeCompany.onlineQuestions_id
+          : []
+        ).indexOf(focusQuestionId)
+      : -1;
+    const idx = idIndex >= 0 ? idIndex : findFocusIndex(parsedQuestions, focusQuery);
     if (idx < 0) return;
     setActiveOaPrepRoleKey(String(oaPrepRoleKeys[idx] ?? ""));
     setOaTypeTab(oaTypeFromKind(oaQuestionKinds[idx]));
     setOpenQuestionIndex(idx);
-    scrollFocusNode(questionRowRefs.current[idx]);
-  }, [focusQuery, company]);
+    // The question list can still be switching role tabs; wait a beat before scrolling.
+    setTimeout(() => scrollFocusNode(questionRowRefs.current[idx]), 150);
+  }, [focusQuery, focusQuestionId, company]);
 
   // Function to convert escape sequences to their actual characters and remove unnecessary quotes
   const unescapeString = (str) => {
@@ -1254,7 +1264,7 @@ function OATab({
                             questionRowRefs.current[index] = el;
                           }}
                           className={`border border-slate-700 rounded-lg bg-slate-800/60 min-w-0 overflow-hidden ${
-                            focusQuery && openQuestionIndex === index
+                            (focusQuery || focusQuestionId) && openQuestionIndex === index
                               ? PREP_FOCUS_HIGHLIGHT_CLASS
                               : ""
                           }`}
@@ -1271,6 +1281,22 @@ function OATab({
                                 {openQuestionIndex === index ? "−" : "+"}
                               </span>
                             </button>
+                            {isGeneral && !isAdmin ? (
+                              <div className="pr-2" onClick={(e) => e.stopPropagation()}>
+                                <QuestionReportButton
+                                  key={safeCompany.onlineQuestions_id?.[index] || index}
+                                  companyId={safeCompany._id}
+                                  field="onlineQuestions"
+                                  questionId={safeCompany.onlineQuestions_id?.[index]}
+                                  existingReport={
+                                    safeCompany.myQuestionReports?.[
+                                      safeCompany.onlineQuestions_id?.[index]
+                                    ] || null
+                                  }
+                                  questionLabel={`OA question ${displayNumber}`}
+                                />
+                              </div>
+                            ) : null}
                             {isAdmin && (
                               <div
                                 className="flex items-center gap-1 pr-2"

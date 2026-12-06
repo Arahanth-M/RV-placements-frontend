@@ -20,6 +20,7 @@ import {
   PLACEMENT_YEAR_DROPDOWN_NO_VISIT_COPY,
 } from "../constants/placementTiers.js";
 import { GENERAL_BASE, isGeneralAppPath, toTenantAppPath } from "../constants/tenant.js";
+import PlatformReportedQuestionBanner from "./platform/PlatformReportedQuestionBanner.jsx";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import {
   applyCompanyDetailTabParam,
@@ -718,7 +719,10 @@ function CompanyDetails() {
       if (!id) return;
       const params = new URLSearchParams(location.search || "");
       applyCompanyDetailTabParam(params, nextTab);
-      if (clearFocus) params.delete("focus");
+      if (clearFocus) {
+        params.delete("focus");
+        params.delete("qid");
+      }
       const q = params.toString();
       navigate(appPath(`/companies/${id}${q ? `?${q}` : ""}`), {
         replace: true,
@@ -980,6 +984,20 @@ function CompanyDetails() {
     });
   }
   const allCompanyNavTabs = [...companyNavTabs, ...optionalCompanyNavTabs];
+
+  /** Platform admins arriving from a student report link get a resolve/ignore banner. */
+  const showReportedQuestionBanner =
+    isGeneral &&
+    isPlatformAdminUser(user) &&
+    Boolean(prepFocusNav.reportId) &&
+    Boolean(company) &&
+    !company.tabsLocked;
+  const reportedQuestionFound = prepFocusNav.questionId
+    ? [
+        ...(Array.isArray(company?.onlineQuestions_id) ? company.onlineQuestions_id : []),
+        ...(Array.isArray(company?.interviewQuestions_id) ? company.interviewQuestions_id : []),
+      ].includes(prepFocusNav.questionId)
+    : true;
 
   const handleBack = () => {
     if (isInterviewLocked) {
@@ -1402,6 +1420,13 @@ function CompanyDetails() {
         </div>
         )}
         <div ref={tabContentRef} className="company-tab-content">
+          {showReportedQuestionBanner ? (
+            <PlatformReportedQuestionBanner
+              key={prepFocusNav.reportId}
+              reportId={prepFocusNav.reportId}
+              questionFound={reportedQuestionFound}
+            />
+          ) : null}
           {placementYearLoading && !isGeneral && YEAR_TABS.includes(activeTab) ? (
             <div
               className="bg-theme-card border border-theme rounded-xl p-4 sm:p-6"
@@ -1487,6 +1512,7 @@ function CompanyDetails() {
                 placementCompanyVisitId={company?.placementCompanyVisitId}
                 placementCluster={placementClusterForApi}
                 focusQuery={prepFocusNav.focus}
+                focusQuestionId={prepFocusNav.questionId}
               />
             ))}
           {/* Coding is company-static; Must Do is cluster-wide — not the selected year's visit. */}
@@ -1514,6 +1540,7 @@ function CompanyDetails() {
                 placementCompanyVisitId={company?.placementCompanyVisitId}
                 placementCluster={placementClusterForApi}
                 focusQuery={prepFocusNav.focus}
+                focusQuestionId={prepFocusNav.questionId}
               />
             ))}
           {activeTab === "internship" &&

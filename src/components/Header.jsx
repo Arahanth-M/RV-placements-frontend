@@ -649,6 +649,17 @@ const Header = () => {
                 >
                   My Submissions
                 </button>
+                {isGeneral ? (
+                  <button
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      navigate(appPath("/reported-questions"));
+                    }}
+                    className={dropdownItemClass}
+                  >
+                    View reported questions
+                  </button>
+                ) : null}
                 <button
                   onClick={() => {
                     setAccountMenuOpen(false);

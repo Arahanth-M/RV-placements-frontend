@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../utils/AuthContext";
 import { authAPI } from "../utils/api";
-import { GENERAL_BASE } from "../constants/tenant.js";
+import { GENERAL_BASE, TENANT_BASE } from "../constants/tenant.js";
 import { LEGAL_BRAND } from "./legal/legalMeta.js";
 
 /** Legal paths under /general where the blocking overlay is skipped so the notice can be read. */
@@ -17,16 +17,19 @@ const LEGAL_PATH_SUFFIXES = [
 
 function isLegalReadPath(pathname) {
   const p = String(pathname || "");
-  if (!p.startsWith(GENERAL_BASE)) return false;
-  return LEGAL_PATH_SUFFIXES.some(
-    (suffix) => p === `${GENERAL_BASE}${suffix}` || p.startsWith(`${GENERAL_BASE}${suffix}/`)
+  return [GENERAL_BASE, TENANT_BASE].some(
+    (base) =>
+      p.startsWith(base) &&
+      LEGAL_PATH_SUFFIXES.some(
+        (suffix) => p === `${base}${suffix}` || p.startsWith(`${base}${suffix}/`)
+      )
   );
 }
 
 /**
- * Blocking 18+ affirmation gate for signed-in users on the general dashboard
- * who have not yet recorded age confirmation on User1 (e.g. accounts created
- * before the pre-login checkbox existed).
+ * Blocking 18+ affirmation gate for signed-in campus-dashboard users who have not
+ * yet recorded age confirmation on their User1 record. (On the general dashboard
+ * the 18+ check is part of PrivacyConsentGate.)
  */
 export default function AgeConfirmationGate() {
   const { user, loading, setUser, logout, refreshUser } = useAuth();
@@ -139,14 +142,14 @@ export default function AgeConfirmationGate() {
             Age confirmation
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-theme-secondary sm:mt-3 sm:text-sm">
-            {LEGAL_BRAND} on the general platform is intended only for users who are 18 years of
+            {LEGAL_BRAND} is intended only for users who are 18 years of
             age or older. Please confirm your age to continue.
           </p>
           <p className="mt-3 text-xs text-theme-secondary sm:text-sm">
             See also our{" "}
             <Link
               className="font-medium text-theme-accent underline underline-offset-2"
-              to={`${GENERAL_BASE}/privacy`}
+              to="/privacy"
               target="_blank"
               rel="noopener noreferrer"
             >

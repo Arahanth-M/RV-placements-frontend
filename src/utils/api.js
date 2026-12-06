@@ -112,15 +112,17 @@ export const authAPI = {
   submitCollegeOnboarding: (payload) =>
     API.post('/api/auth/college-onboarding', payload),
   getCollegeFeatures: () => API.get('/api/auth/college-features'),
-  acceptPrivacyConsent: ({ privacyPolicyVersion, accepted = true }) =>
+  acceptPrivacyConsent: ({ privacyPolicyVersion, accepted = true, age18Confirmed }) =>
     API.post('/api/auth/privacy-consent', {
       privacyPolicyVersion,
       accepted,
+      ...(age18Confirmed === true ? { age18Confirmed: true } : {}),
     }),
-  completePendingPrivacy: ({ privacyPolicyVersion, accepted = true }) =>
+  completePendingPrivacy: ({ privacyPolicyVersion, accepted = true, age18Confirmed = true }) =>
     API.post('/api/auth/complete-pending-privacy', {
       privacyPolicyVersion,
       accepted,
+      age18Confirmed,
     }),
   cancelPendingPrivacy: () => API.post('/api/auth/cancel-pending-privacy'),
   acceptAgeConfirmation: ({ confirmed = true } = {}) =>
@@ -442,6 +444,14 @@ export const companyAPI = {
   likeInterviewExperience: (id, experienceKey) =>
     API.post(`/api/companies/${id}/interview-experiences/like`, { experienceKey }),
 
+  reportQuestion: (id, payload) =>
+    API.post(`/api/companies/${id}/question-reports`, payload),
+
+  getMyQuestionReports: () => API.get("/api/companies/question-reports/mine"),
+
+  undoQuestionReport: (reportId) =>
+    API.delete(`/api/companies/question-reports/${encodeURIComponent(reportId)}`),
+
   getHelpfulStatus: (id) => API.get(`/api/companies/${id}/helpful/status`),
 
   getDetailRequestStatus: (id) => API.get(`/api/companies/${id}/detail-request/status`),
@@ -664,6 +674,11 @@ export const adminAPI = {
 export const platformAdminAPI = {
   getStats: () => API.get("/api/admin/platform/stats"),
   getVisitors: (config) => API.get("/api/admin/platform/visitors", config),
+  getQuestionReports: (config) => API.get("/api/admin/platform/question-reports", config),
+  getQuestionReport: (id) =>
+    API.get(`/api/admin/platform/question-reports/${encodeURIComponent(id)}`),
+  updateQuestionReport: (id, body) =>
+    API.patch(`/api/admin/platform/question-reports/${encodeURIComponent(id)}`, body),
   generateCompanyAbout: (payload) =>
     API.post("/api/admin/platform/companies/generate-about", payload, {
       timeout: 120000,

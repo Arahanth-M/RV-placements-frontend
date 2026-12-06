@@ -20,12 +20,14 @@ import {
 import ThemedSelect from "./ThemedSelect.jsx";
 import PlatformRuntimeSecretsPanel from "./PlatformRuntimeSecretsPanel.jsx";
 import PlatformAddCompanyPanel from "./platform/PlatformAddCompanyPanel.jsx";
+import PlatformQuestionReportsPanel from "./platform/PlatformQuestionReportsPanel.jsx";
 import TestEmailPanel from "./TestEmailPanel.jsx";
 
 const TAB_KEYS = new Set([
   "stats",
   "visitors",
   "submissions",
+  "question-reports",
   "onboarding",
   "billing",
   "campus",
@@ -130,6 +132,7 @@ function emptyStats() {
     activeEntitlements: 0,
     platformMockSessions: 0,
     prepPathPlans: 0,
+    openQuestionReports: 0,
   };
 }
 
@@ -261,6 +264,16 @@ export default function PlatformAdminDashboard() {
         badgeLabel: "pending",
       },
       {
+        key: "question-reports",
+        title: "Reported questions",
+        description: "OA and interview questions students flagged. Resolve or ignore each one.",
+        cta: "Review reports",
+        accent: "border-l-orange-500",
+        ctaColor: "text-orange-500",
+        badge: stats.openQuestionReports,
+        badgeLabel: "open",
+      },
+      {
         key: "onboarding",
         title: "Campus onboarding inbox",
         description: "Demo and full onboarding requests from /onboard.",
@@ -295,7 +308,7 @@ export default function PlatformAdminDashboard() {
         ctaColor: "text-slate-500",
       },
     ],
-    [stats.pendingSubmissions, stats.onboardingOpen]
+    [stats.pendingSubmissions, stats.onboardingOpen, stats.openQuestionReports]
   );
 
   return (
@@ -381,6 +394,10 @@ export default function PlatformAdminDashboard() {
             approvedCount={stats.approvedSubmissions}
             onCountsChanged={() => void refresh(setRefreshing)}
           />
+        ) : null}
+
+        {!loading && !error && activeTab === "question-reports" ? (
+          <PlatformQuestionReportsPanel onCountsChanged={() => void refresh(setRefreshing)} />
         ) : null}
 
         {!loading && !error && activeTab === "onboarding" ? (

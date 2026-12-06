@@ -61,8 +61,11 @@ export default function PlatformFooter() {
     { label: "Testimonials", href: hashHref(pathname, "testimonials") },
     onOnboard
       ? { label: "Back to home", to: homePath }
-      : { label: "Enrol your college", to: "/onboard" },
-  ];
+      : // Enrolment is only offered after login.
+        user
+        ? { label: "Enrol your college", to: "/onboard" }
+        : null,
+  ].filter(Boolean);
 
   const socialBtnClass =
     "inline-flex h-10 w-10 items-center justify-center rounded-full border border-theme bg-theme-card text-theme-accent shadow-sm transition-colors hover:border-theme-accent hover:bg-theme-accent hover:text-white";

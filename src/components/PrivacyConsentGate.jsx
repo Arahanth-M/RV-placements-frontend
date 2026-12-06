@@ -24,14 +24,16 @@ function isLegalReadPath(pathname) {
 }
 
 /**
- * Blocking DPDP consent gate for signed-in users on the general dashboard.
- * Shows until the user accepts the current PRIVACY_POLICY_VERSION (stored on User1).
+ * Blocking consent gate for signed-in users on the general dashboard.
+ * Asks for the current PRIVACY_POLICY_VERSION and the 18+ affirmation together,
+ * and records both on the user's own User1 record.
  * Works the same in local and production — status comes from `/api/auth/current_user`.
  */
 export default function PrivacyConsentGate() {
   const { user, loading, setUser, logout, refreshUser } = useAuth();
   const location = useLocation();
   const [checked, setChecked] = useState(false);
+  const [ageChecked, setAgeChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
@@ -40,7 +42,9 @@ export default function PrivacyConsentGate() {
   const requiredVersion =
     privacyConsent?.requiredPolicyVersion || PRIVACY_POLICY_VERSION;
 
-  const needsConsent = useMemo(() => {
+  const ageConfirmation = user?.ageConfirmation || null;
+
+  const needsPrivacy = useMemo(() => {
     if (!user || loading) return false;
     // Offline lastUser cache may lack consent fields — don't block read-only mode.
     if (typeof navigator !== "undefined" && !navigator.onLine) return false;
@@ -51,6 +55,17 @@ export default function PrivacyConsentGate() {
     return true;
   }, [user, loading, privacyConsent]);
 
+  const needsAge = useMemo(() => {
+    if (!user || loading) return false;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+    if (ageConfirmation && typeof ageConfirmation.needsAgeConfirmation === "boolean") {
+      return ageConfirmation.needsAgeConfirmation === true;
+    }
+    return true;
+  }, [user, loading, ageConfirmation]);
+
+  const needsConsent = needsPrivacy || needsAge;
+
   const showGate =
     Boolean(user) &&
     !loading &&
@@ -60,6 +75,7 @@ export default function PrivacyConsentGate() {
   useEffect(() => {
     if (!showGate) {
       setChecked(false);
+      setAgeChecked(false);
       setError("");
     }
   }, [showGate, user?.userId, user?._id, requiredVersion]);
@@ -73,22 +89,37 @@ export default function PrivacyConsentGate() {
     };
   }, [showGate]);
 
+  const canAccept = (!needsPrivacy || checked) && (!needsAge || ageChecked);
+
   const handleAccept = useCallback(async () => {
-    if (!checked || submitting) return;
+    if (!canAccept || submitting) return;
     setSubmitting(true);
     setError("");
     try {
-      const { data } = await authAPI.acceptPrivacyConsent({
-        privacyPolicyVersion: requiredVersion,
-        accepted: true,
-      });
-      const nextConsent = data?.privacyConsent;
-      if (nextConsent?.needsConsent === false) {
+      let nextConsent = privacyConsent;
+      let nextAge = ageConfirmation;
+      if (needsPrivacy) {
+        const { data } = await authAPI.acceptPrivacyConsent({
+          privacyPolicyVersion: requiredVersion,
+          accepted: true,
+          age18Confirmed: needsAge ? true : undefined,
+        });
+        nextConsent = data?.privacyConsent || nextConsent;
+        nextAge = data?.ageConfirmation || nextAge;
+      } else if (needsAge) {
+        const { data } = await authAPI.acceptAgeConfirmation({ confirmed: true });
+        nextAge = data?.ageConfirmation || nextAge;
+      }
+      const done =
+        nextConsent?.needsConsent === false &&
+        nextAge?.needsAgeConfirmation === false;
+      if (done) {
         setUser((prev) =>
           prev
             ? {
                 ...prev,
                 privacyConsent: nextConsent,
+                ageConfirmation: nextAge,
               }
             : prev
         );
@@ -98,6 +129,7 @@ export default function PrivacyConsentGate() {
             JSON.stringify({
               ...(user || {}),
               privacyConsent: nextConsent,
+              ageConfirmation: nextAge,
             })
           );
         } catch {
@@ -123,8 +155,12 @@ export default function PrivacyConsentGate() {
       setSubmitting(false);
     }
   }, [
-    checked,
+    canAccept,
     submitting,
+    needsPrivacy,
+    needsAge,
+    privacyConsent,
+    ageConfirmation,
     requiredVersion,
     setUser,
     user,
@@ -184,7 +220,23 @@ export default function PrivacyConsentGate() {
             </span>
           </p>
 
-          <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
+          {needsAge ? (
+            <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
+                checked={ageChecked}
+                onChange={(e) => setAgeChecked(e.target.checked)}
+                disabled={submitting || loggingOut}
+              />
+              <span className="min-w-0 flex-1 break-words text-xs leading-relaxed text-theme-primary sm:text-sm">
+                I confirm that I am 18 years of age or older. This platform is not for children.
+              </span>
+            </label>
+          ) : null}
+
+          {needsPrivacy ? (
+          <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
             <input
               type="checkbox"
               className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
@@ -197,6 +249,7 @@ export default function PrivacyConsentGate() {
               as described in it for the general platform.
             </span>
           </label>
+          ) : null}
 
           {error ? (
             <p className="mt-3 text-xs text-red-500 sm:text-sm" role="alert">
@@ -217,7 +270,7 @@ export default function PrivacyConsentGate() {
           <button
             type="button"
             onClick={handleAccept}
-            disabled={!checked || submitting || loggingOut}
+            disabled={!canAccept || submitting || loggingOut}
             className="min-h-[44px] w-full rounded-xl bg-theme-accent px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {submitting ? "Saving…" : "Accept & continue"}

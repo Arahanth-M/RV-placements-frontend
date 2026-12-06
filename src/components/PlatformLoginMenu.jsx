@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FaChevronRight, FaGraduationCap, FaLock } from "react-icons/fa";
 
@@ -26,18 +25,6 @@ function GoogleMark() {
 }
 
 export function SignInPanel({ onCollege, onGeneral }) {
-  const [age18Confirmed, setAge18Confirmed] = useState(false);
-  const [ageHint, setAgeHint] = useState(false);
-
-  const requireAgeThen = (action) => {
-    if (!age18Confirmed) {
-      setAgeHint(true);
-      return;
-    }
-    setAgeHint(false);
-    action({ age18Confirmed: true });
-  };
-
   return (
     <div className="w-full text-center">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-theme-accent text-white shadow-lg shadow-indigo-500/25">
@@ -46,32 +33,10 @@ export function SignInPanel({ onCollege, onGeneral }) {
       <h2 className="mt-3 text-2xl font-bold tracking-tight text-theme-primary">Welcome back</h2>
       <p className="mt-1 text-sm text-theme-secondary">Choose how you want to sign in</p>
 
-      <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-2xl border border-theme bg-theme-input/40 px-3.5 py-3 text-left">
-        <input
-          type="checkbox"
-          className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))]"
-          checked={age18Confirmed}
-          onChange={(e) => {
-            const next = e.target.checked;
-            setAge18Confirmed(next);
-            if (next) setAgeHint(false);
-          }}
-        />
-        <span className="min-w-0 flex-1 text-xs leading-relaxed text-theme-primary sm:text-sm">
-          I confirm that I am 18 years of age or older. This platform is not for children.
-        </span>
-      </label>
-      {ageHint ? (
-        <p className="mt-2 text-left text-xs text-red-500" role="alert">
-          Please confirm you are 18+ before signing in.
-        </p>
-      ) : null}
-
       <button
         type="button"
-        onClick={() => requireAgeThen(onCollege)}
-        disabled={!age18Confirmed}
-        className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-theme-accent px-3.5 py-3 text-left text-white shadow-md transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+        onClick={() => onCollege({})}
+        className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-theme-accent px-3.5 py-3 text-left text-white shadow-md transition hover:opacity-95"
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
           <GoogleMark />
@@ -93,9 +58,8 @@ export function SignInPanel({ onCollege, onGeneral }) {
 
       <button
         type="button"
-        onClick={() => requireAgeThen(onGeneral)}
-        disabled={!age18Confirmed}
-        className="login-general-btn group flex w-full items-center gap-3 rounded-2xl border border-theme bg-theme-card px-3.5 py-3 text-left text-theme-primary shadow-sm transition duration-150 active:scale-[0.98] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        onClick={() => onGeneral({})}
+        className="login-general-btn group flex w-full items-center gap-3 rounded-2xl border border-theme bg-theme-card px-3.5 py-3 text-left text-theme-primary shadow-sm transition duration-150 active:scale-[0.98] focus-visible:outline-none"
       >
         <span className="login-general-btn-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-theme-hero">
           <GoogleMark />
@@ -113,14 +77,19 @@ export function SignInPanel({ onCollege, onGeneral }) {
         Not sure your college is onboarded?{" "}
         <button
           type="button"
-          onClick={() => requireAgeThen(onGeneral)}
-          className="font-semibold text-theme-accent underline underline-offset-2 disabled:opacity-50"
+          onClick={() => onGeneral({})}
+          className="font-semibold text-theme-accent underline underline-offset-2"
         >
           Sign in with your college email to check
         </button>
       </p>
 
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-theme-secondary">
+      <p className="mt-4 text-xs leading-relaxed text-theme-secondary">
+        After you sign in with Google, you&apos;ll be asked to confirm you are 18+ (and accept
+        the Privacy Policy on the general dashboard).
+      </p>
+
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-theme-secondary">
         <FaLock className="h-3 w-3" aria-hidden />
         We only access your name and email
       </p>

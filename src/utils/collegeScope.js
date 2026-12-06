@@ -48,8 +48,19 @@ export function isPlatformAdminUser(user) {
 }
 
 /**
- * RVCE tenant (`/rvce`) is only for signed-in `@rvce.edu.in` accounts.
- * Platform owners may also enter campus dashboards.
+ * The server sets `campusAccess` on the signed-in user: `true` for roster students, campus
+ * admins and SPCs, `false` for an `@rvce.edu.in` address that is not in the students collection,
+ * and `null` when the roster could not be checked. Only an explicit `false` blocks.
+ * @param {{ campusAccess?: unknown }|null|undefined} user
+ * @returns {boolean}
+ */
+function hasCampusRosterAccess(user) {
+  return user?.campusAccess !== false;
+}
+
+/**
+ * RVCE tenant (`/rvce`) is only for signed-in `@rvce.edu.in` accounts that are on the student
+ * roster (campus admins and SPCs are exempt). Platform owners may also enter campus dashboards.
  * @param {{ email?: unknown, isSuperAdmin?: unknown, adminScope?: unknown }|null|undefined} user
  * @returns {boolean}
  */
@@ -61,7 +72,7 @@ export function canAccessRvceTenant(user) {
   if (!user) return false;
   if (isPlatformAdminUser(user)) return true;
   if (isActiveTestEmailUser(user)) return false;
-  return isRvceEmail(user.email);
+  return isRvceEmail(user.email) && hasCampusRosterAccess(user);
 }
 
 /**
@@ -72,7 +83,7 @@ export function canAccessRvceTenant(user) {
  */
 export function isOnboardedInstitutionUser(user) {
   if (isActiveTestEmailUser(user)) return false;
-  return Boolean(user && isRvceEmail(user.email));
+  return Boolean(user && isRvceEmail(user.email) && hasCampusRosterAccess(user));
 }
 
 /**

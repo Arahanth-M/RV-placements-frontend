@@ -685,9 +685,11 @@ function LandingHero({ user, embedded = false }) {
                 {/* <a href="#challenges" className={heroBtnClass}>
                   See challenges
                 </a> */}
-                <Link to="/onboard" className={heroBtnClass}>
-                  Enrol your college
-                </Link>
+                {user ? (
+                  <Link to="/onboard" className={heroBtnClass}>
+                    Enrol your college
+                  </Link>
+                ) : null}
               </>
             );
           })()}
@@ -868,13 +870,17 @@ export default function PlatformLanding({ embedded = false }) {
           >
             general dashboard
           </Link>
-          , or{" "}
-          <Link
-            to="/onboard"
-            className="font-semibold text-theme-accent underline-offset-2 hover:underline"
-          >
-            enrol your college
-          </Link>
+          {user ? (
+            <>
+              , or{" "}
+              <Link
+                to="/onboard"
+                className="font-semibold text-theme-accent underline-offset-2 hover:underline"
+              >
+                enrol your college
+              </Link>
+            </>
+          ) : null}
           .
         </div>
       ) : null}

@@ -32,6 +32,7 @@ import Developers from "./components/Developers";
 import StudentProfilePage from "./components/StudentProfilePage";
 import AccountProfilePage from "./components/AccountProfilePage";
 import MySubmissionsPage from "./components/MySubmissionsPage";
+import MyReportedQuestionsPage from "./components/MyReportedQuestionsPage";
 import PlacementPopupWrapper from "./components/PlacementPopupWrapper";
 import CampusFeaturesTopup from "./components/CampusFeaturesTopup";
 import PrivacyConsentGate from "./components/PrivacyConsentGate";
@@ -226,10 +227,14 @@ function PublicLoginShell() {
 
 function CampusNotOnboardedBanner() {
   const [searchParams] = useSearchParams();
+  const { user } = useAuth();
   if (searchParams.get("reason") !== "campus_not_onboarded") return null;
+  const notOnRoster = user?.campusAccess === false;
   return (
     <div className="mb-3 rounded-xl border border-theme-accent/30 bg-theme-accent/10 px-4 py-3 text-center text-sm text-theme-primary">
-      Your college is still not onboarded. You&apos;re in the general dashboard.
+      {notOnRoster
+        ? "The campus dashboard is only for students on the college roster. You're in the general dashboard."
+        : "Your college is still not onboarded. You're in the general dashboard."}
     </div>
   );
 }
@@ -259,12 +264,8 @@ function AppShell({ base, homePath }) {
             <PlacementPopupWrapper />
           </>
         ) : null}
-        {base === GENERAL_BASE ? (
-          <>
-            <AgeConfirmationGate />
-            <PrivacyConsentGate />
-          </>
-        ) : null}
+        {/* General: one combined 18+ + privacy gate. Campus: 18+ only. */}
+        {base === GENERAL_BASE ? <PrivacyConsentGate /> : <AgeConfirmationGate />}
       </div>
     </TenantShellProvider>
   );
@@ -382,6 +383,14 @@ function StudentFeatureRoutes({
               </ProtectedRoute>
             }
           />
+          <Route
+            path="reported-questions"
+            element={
+              <ProtectedRoute>
+                <MyReportedQuestionsPage />
+              </ProtectedRoute>
+            }
+          />
         </>
       ) : (
         <>
@@ -389,6 +398,7 @@ function StudentFeatureRoutes({
           <Route path="peer-sessions" element={generalOnlyFallback} />
           <Route path="challenges" element={generalOnlyFallback} />
           <Route path="drive-calendar" element={generalOnlyFallback} />
+          <Route path="reported-questions" element={generalOnlyFallback} />
         </>
       )}
       <Route path="team" element={<Developers />} />
@@ -592,6 +602,14 @@ function LegacyTenantRedirect() {
   );
 }
 
+/** College enrolment is for signed-in users only; guests must log in first. */
+function OnboardRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <AuthLoadingShimmer />;
+  if (!user) return <Navigate to="/login" replace />;
+  return <CollegeOnboarding />;
+}
+
 function App() {
   return (
     <Provider store={appStore}>
@@ -605,7 +623,7 @@ function App() {
                 <Routes>
                   <Route path="/" element={<PublicPlatformHomeShell />} />
                   <Route path="/login" element={<PublicLoginShell />} />
-                  <Route path="/onboard" element={<CollegeOnboarding />} />
+                  <Route path="/onboard" element={<OnboardRoute />} />
                   <Route element={<PublicLegalShell />}>
                     {LegalInfoRoutes()}
                     <Route path="pricing" element={<PublicPricingPage />} />

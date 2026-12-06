@@ -159,6 +159,10 @@ export function readCompanyFocusFromLocation(location) {
   return {
     tab: COMPANY_DETAIL_TABS.has(tab) ? tab : "",
     focus: String(params.get("focus") || "").trim(),
+    /** Exact question id from a platform-admin report link (?qid=). */
+    questionId: String(params.get("qid") || "").trim(),
+    /** Report being reviewed by a platform admin (?report=). */
+    reportId: String(params.get("report") || "").trim(),
     fromPrepPath:
       location?.state?.fromPrepPath === true || params.get("from") === "preppath",
   };

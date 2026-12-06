@@ -74,7 +74,7 @@ export default function LanguageSolutionPanel({
     >
       {tabs.length > 0 ? (
         <div
-          className="grid border-b border-theme bg-theme-hero/40"
+          className="flex overflow-x-auto border-b border-theme bg-theme-hero/40 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:overflow-visible"
           style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
           role="tablist"
           aria-label="Solution view"
@@ -88,7 +88,7 @@ export default function LanguageSolutionPanel({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setTab(item.id)}
-                className={`min-h-[44px] rounded-none border-r border-theme px-3 py-2.5 text-sm font-semibold tracking-wide last:border-r-0 sm:min-h-[48px] sm:px-4 sm:text-base ${
+                className={`min-h-[44px] flex-1 shrink-0 whitespace-nowrap rounded-none border-r border-theme px-3 py-2.5 text-xs font-semibold tracking-wide last:border-r-0 sm:min-h-[48px] sm:flex-none sm:shrink sm:px-4 sm:text-base ${
                   isActive
                     ? "bg-theme-accent text-white"
                     : "bg-transparent text-theme-secondary hover:bg-theme-card hover:text-theme-primary"

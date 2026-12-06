@@ -13,6 +13,7 @@ export default function PendingPrivacyConsent({
   onCancelled,
 }) {
   const [checked, setChecked] = useState(false);
+  const [ageChecked, setAgeChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
@@ -26,13 +27,14 @@ export default function PendingPrivacyConsent({
   }, []);
 
   const handleAccept = useCallback(async () => {
-    if (!checked || submitting) return;
+    if (!checked || !ageChecked || submitting) return;
     setSubmitting(true);
     setError("");
     try {
       const { data } = await authAPI.completePendingPrivacy({
         privacyPolicyVersion: PRIVACY_POLICY_VERSION,
         accepted: true,
+        age18Confirmed: true,
       });
       onCompleted?.(data);
     } catch (err) {
@@ -44,7 +46,7 @@ export default function PendingPrivacyConsent({
     } finally {
       setSubmitting(false);
     }
-  }, [checked, submitting, onCompleted]);
+  }, [checked, ageChecked, submitting, onCompleted]);
 
   const handleDecline = useCallback(async () => {
     if (cancelling) return;
@@ -75,7 +77,7 @@ export default function PendingPrivacyConsent({
             Privacy notice
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-theme-secondary sm:mt-3 sm:text-sm">
-            Before we create your {LEGAL_BRAND} account, please review how we collect and use your
+            Before we create your {LEGAL_BRAND} account, please confirm your age and review how we collect and use your
             personal data under India&apos;s Digital Personal Data Protection Act, 2023. Your email
             is not stored until you accept.
           </p>
@@ -101,6 +103,19 @@ export default function PendingPrivacyConsent({
           </p>
 
           <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
+              checked={ageChecked}
+              onChange={(e) => setAgeChecked(e.target.checked)}
+              disabled={submitting || cancelling}
+            />
+            <span className="min-w-0 flex-1 break-words text-xs leading-relaxed text-theme-primary sm:text-sm">
+              I confirm that I am 18 years of age or older. This platform is not for children.
+            </span>
+          </label>
+
+          <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
             <input
               type="checkbox"
               className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
@@ -133,7 +148,7 @@ export default function PendingPrivacyConsent({
           <button
             type="button"
             onClick={handleAccept}
-            disabled={!checked || submitting || cancelling}
+            disabled={!checked || !ageChecked || submitting || cancelling}
             className="min-h-[44px] w-full rounded-xl bg-theme-accent px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {submitting ? "Saving…" : "Accept & continue"}
