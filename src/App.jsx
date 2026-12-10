@@ -64,7 +64,7 @@ import ShippingPage from "./components/legal/ShippingPage";
 import PublicPricingPage from "./components/legal/PublicPricingPage";
 import PlatformLanding from "./components/PlatformLanding";
 import CollegeOnboarding from "./components/CollegeOnboarding";
-import { RESUME_BUILDER_ENABLED } from "./utils/constants";
+import { PEER_SESSIONS_ENABLED, RESUME_BUILDER_ENABLED } from "./utils/constants";
 import {
   TENANT_BASE,
   GENERAL_BASE,
@@ -362,9 +362,13 @@ function StudentFeatureRoutes({
           <Route
             path="peer-sessions"
             element={
-              <ProtectedRoute>
-                <PeerSessionsPage />
-              </ProtectedRoute>
+              PEER_SESSIONS_ENABLED ? (
+                <ProtectedRoute>
+                  <PeerSessionsPage />
+                </ProtectedRoute>
+              ) : (
+                <Navigate to={GENERAL_POST_LOGIN_PATH} replace />
+              )
             }
           />
           <Route

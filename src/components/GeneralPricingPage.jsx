@@ -20,11 +20,20 @@ import {
   pageShellOuterClassCompact,
 } from "./PageBackNav.jsx";
 import ThemedSelect from "./ThemedSelect.jsx";
+import { PEER_SESSIONS_ENABLED } from "../utils/constants";
 
 const BILLING_CONSENT_COPY =
   FEATURE_CONSENT_COPY[FEATURE_CONSENT_IDS.BILLING_CHECKOUT];
 
 const PLAN_ORDER = ["category", "prep_path", "mocks", "all_premium"];
+
+function mentionsPeerSessions(text) {
+  return /peer sessions/i.test(String(text || ""));
+}
+
+function withoutPeerSessionCopy(items) {
+  return (Array.isArray(items) ? items : []).filter((item) => !mentionsPeerSessions(item));
+}
 
 /** Flat feature rows for the compare table (aligned to PLAN_ORDER columns). */
 const COMPARISON_ROWS = [
@@ -72,17 +81,21 @@ const COMPARISON_ROWS = [
       all_premium: "Unlimited",
     },
   },
-  {
-    id: "peer_sessions",
-    label: "Peer sessions",
-    hint: "Peer interviews, study groups, doubt sessions",
-    values: {
-      category: false,
-      prep_path: false,
-      mocks: false,
-      all_premium: "Included",
-    },
-  },
+  ...(PEER_SESSIONS_ENABLED
+    ? [
+        {
+          id: "peer_sessions",
+          label: "Peer sessions",
+          hint: "Peer interviews, study groups, doubt sessions",
+          values: {
+            category: false,
+            prep_path: false,
+            mocks: false,
+            all_premium: "Included",
+          },
+        },
+      ]
+    : []),
 ];
 
 /** Catchy value lines under each paid plan card (no em dashes). */
@@ -97,7 +110,7 @@ const PLAN_VALUE_HOOKS = {
     "Costs less than a dinner out. Gets you fully prepared and more confident for your dream company.",
 };
 
-const PLAN_INFO = {
+const PLAN_INFO_RAW = {
   trial: {
     includes: [
       "Full details for the first company in each category",
@@ -167,6 +180,18 @@ const PLAN_INFO = {
     excludes: ["Unlocking extra company cards", "Peer sessions"],
   },
 };
+
+const PLAN_INFO = Object.fromEntries(
+  Object.entries(PLAN_INFO_RAW).map(([planId, info]) => [
+    planId,
+    PEER_SESSIONS_ENABLED
+      ? info
+      : {
+          includes: withoutPeerSessionCopy(info.includes),
+          excludes: withoutPeerSessionCopy(info.excludes),
+        },
+  ])
+);
 
 function PlanInfoHint({ planId }) {
   const info = PLAN_INFO[planId];

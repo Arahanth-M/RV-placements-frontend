@@ -22,6 +22,7 @@ import PlatformRuntimeSecretsPanel from "./PlatformRuntimeSecretsPanel.jsx";
 import PlatformAddCompanyPanel from "./platform/PlatformAddCompanyPanel.jsx";
 import PlatformQuestionReportsPanel from "./platform/PlatformQuestionReportsPanel.jsx";
 import TestEmailPanel from "./TestEmailPanel.jsx";
+import ManageLoginDomainsPanel from "./ManageLoginDomainsPanel.jsx";
 
 const TAB_KEYS = new Set([
   "stats",
@@ -33,6 +34,7 @@ const TAB_KEYS = new Set([
   "campus",
   "keys",
   "test-email",
+  "login-domains",
   "add-company",
 ]);
 const ONBOARDING_STATUSES = [
@@ -292,6 +294,15 @@ export default function PlatformAdminDashboard() {
         ctaColor: "text-cyan-600",
       },
       {
+        key: "login-domains",
+        title: "Manage login domains",
+        description:
+          "Allowlist email domains for general dashboard Google sign-in.",
+        cta: "Manage domains",
+        accent: "border-l-fuchsia-500",
+        ctaColor: "text-fuchsia-600",
+      },
+      {
         key: "billing",
         title: "Billing & access",
         description: "Premium users, plans unlocked, and amounts paid.",
@@ -419,6 +430,10 @@ export default function PlatformAdminDashboard() {
         {!loading && !error && activeTab === "keys" ? <PlatformRuntimeSecretsPanel /> : null}
 
         {!loading && !error && activeTab === "test-email" ? <TestEmailPanel /> : null}
+
+        {!loading && !error && activeTab === "login-domains" ? (
+          <ManageLoginDomainsPanel />
+        ) : null}
       </div>
     </div>
   );

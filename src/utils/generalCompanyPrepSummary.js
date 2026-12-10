@@ -17,37 +17,96 @@ export function uniquePrepRoleCatalog(prepRoles = []) {
   return out;
 }
 
-/** Prep role labels that have at least one tagged row on the company. */
+function addPrepRoleKeys(target, values) {
+  for (const value of values || []) {
+    const key = String(value ?? "").trim();
+    if (key) target.add(key);
+  }
+}
+
+function addPrepRoleKeysFromItems(target, items) {
+  for (const item of items || []) {
+    const key = String(item?.prepRoleKey ?? "").trim();
+    if (key) target.add(key);
+  }
+}
+
+function labelForContentPrepRoleKey(key, catalogByKey) {
+  const hit = catalogByKey.get(key);
+  if (hit) return hit;
+  return key;
+}
+
+/**
+ * Prep role labels that have at least one tagged row across OA, interview Qs,
+ * experiences, MCQs, and research sources.
+ * Includes content keys even when they are missing from the prepRoles catalog
+ * (e.g. OA-only roles that were never pushed into the catalog).
+ */
 export function prepRoleLabelsWithContent(company = {}) {
+  const byRole = Array.isArray(company.platformPrepCoverageByRole)
+    ? company.platformPrepCoverageByRole
+    : null;
+  if (byRole && byRole.length) {
+    const labels = [];
+    const seen = new Set();
+    for (const row of byRole) {
+      const key = String(row?.key ?? "").trim();
+      if (!key) continue; // skip untagged / General rows
+      const oa = Math.max(0, Number(row?.oa) || 0);
+      const interview = Math.max(0, Number(row?.interview) || 0);
+      const experiences = Math.max(0, Number(row?.experiences) || 0);
+      if (oa + interview + experiences <= 0) continue;
+      const label = String(row?.label || row?.key || "").trim();
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      labels.push(label);
+    }
+    if (labels.length) return labels;
+  }
+
   const catalog = uniquePrepRoleCatalog(company.prepRoles);
+  const catalogByKey = new Map(catalog.map((row) => [row.key, row.label]));
   const keysWithContent = new Set();
 
-  const addKeys = (arr) => {
-    for (const k of arr || []) {
-      const key = String(k ?? "").trim();
-      if (key) keysWithContent.add(key);
-    }
-  };
+  addPrepRoleKeys(keysWithContent, company.onlineQuestions_prepRoleKey);
+  addPrepRoleKeys(keysWithContent, company.interviewQuestions_prepRoleKey);
+  addPrepRoleKeysFromItems(keysWithContent, company.mcqQuestions);
+  addPrepRoleKeysFromItems(keysWithContent, company.interviewProcess);
+  addPrepRoleKeysFromItems(keysWithContent, company.internshipExperience);
+  addPrepRoleKeysFromItems(keysWithContent, company.researchSources);
 
-  addKeys(company.onlineQuestions_prepRoleKey);
-  addKeys(company.interviewQuestions_prepRoleKey);
-  for (const item of company.mcqQuestions || []) {
-    const key = String(item?.prepRoleKey ?? "").trim();
-    if (key) keysWithContent.add(key);
-  }
-  for (const source of company.researchSources || []) {
-    const key = String(source?.prepRoleKey ?? "").trim();
-    if (key) keysWithContent.add(key);
+  if (keysWithContent.size === 0) {
+    return catalog.map((row) => String(row?.label || row?.key || "").trim()).filter(Boolean);
   }
 
-  const fromKeys = catalog
-    .filter((row) => keysWithContent.has(String(row?.key ?? "")))
-    .map((row) => String(row?.label || row?.key || "").trim())
-    .filter(Boolean);
+  const labels = [];
+  const seenLabels = new Set();
+  const seenKeys = new Set();
 
-  if (fromKeys.length) return fromKeys;
+  for (const row of catalog) {
+    if (!keysWithContent.has(row.key) || seenKeys.has(row.key)) continue;
+    const label = String(row.label || row.key || "").trim();
+    if (!label || seenLabels.has(label)) continue;
+    seenKeys.add(row.key);
+    seenLabels.add(label);
+    labels.push(label);
+  }
 
-  return catalog.map((row) => String(row?.label || row?.key || "").trim()).filter(Boolean);
+  const extras = [...keysWithContent].filter((key) => !seenKeys.has(key)).sort((a, b) =>
+    labelForContentPrepRoleKey(a, catalogByKey).localeCompare(
+      labelForContentPrepRoleKey(b, catalogByKey)
+    )
+  );
+  for (const key of extras) {
+    const label = labelForContentPrepRoleKey(key, catalogByKey);
+    if (!label || seenLabels.has(label)) continue;
+    seenKeys.add(key);
+    seenLabels.add(label);
+    labels.push(label);
+  }
+
+  return labels;
 }
 
 function countClientQuestions(items) {

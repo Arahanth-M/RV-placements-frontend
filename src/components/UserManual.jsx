@@ -3,7 +3,7 @@ import { FaBookOpen, FaRoute } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import { useProductTour } from "../context/ProductTourContext";
-import { RESUME_BUILDER_ENABLED } from "../utils/constants";
+import { PEER_SESSIONS_ENABLED, RESUME_BUILDER_ENABLED } from "../utils/constants";
 import {
   PageBackButton,
   PageBackNavRow,
@@ -109,11 +109,13 @@ function GeneralFeatureGuide({ showResumeBuilder }) {
             Practise HR / behavioral answers with a structured coach (for example STAR-style
             prompts). Pick a theme, write your answer, get feedback, and revisit past analytics.
           </FeatureItem>
-          <FeatureItem name="Peer sessions">
-            Host or join online Google Meet sessions for mock interviews, study groups, or
-            doubts. Share a session code, accept join requests, and unlock the Meet link during
-            the session window (times in IST).
-          </FeatureItem>
+          {PEER_SESSIONS_ENABLED ? (
+            <FeatureItem name="Peer sessions">
+              Host or join online Google Meet sessions for mock interviews, study groups, or
+              doubts. Share a session code, accept join requests, and unlock the Meet link during
+              the session window (times in IST).
+            </FeatureItem>
+          ) : null}
           <FeatureItem name="Challenges">
             Daily and weekly DSA practice challenges scored on the platform. Run your solution,
             then submit to see visible and hidden tests.

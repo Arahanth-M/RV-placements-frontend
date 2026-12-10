@@ -59,6 +59,10 @@ function scrollWindowToTop() {
 }
 
 const COMPANIES_PER_PAGE = 9;
+
+/** Last billing access response per user, so returning to the list never flashes lock icons. */
+const billingAccessCache = new Map();
+
 const CATEGORY_TILE_LOGO_GRID = 4;
 /** Reveal 2 tiles per tick so each flush fills one BATCH_CHUNK of 8 logos. */
 const CATEGORY_REVEAL_STEP = 2;
@@ -119,8 +123,18 @@ export default function GeneralCompanyList() {
   const [fetchDone, setFetchDone] = useState(() => Boolean(readGeneralCompanyList()));
   const [visibleCategoryCount, setVisibleCategoryCount] = useState(0);
   const [helpfulStatusByCompanyId, setHelpfulStatusByCompanyId] = useState({});
-  const [teaserCompanyIds, setTeaserCompanyIds] = useState({});
-  const [cardAccess, setCardAccess] = useState({ allCards: false, categories: {} });
+  const [accessState, setAccessState] = useState(() => ({
+    userKey: user?.userId ?? null,
+    data: billingAccessCache.get(String(user?.userId ?? "")) || null,
+  }));
+  const currentAccess =
+    accessState.userKey === (user?.userId ?? null)
+      ? accessState.data
+      : billingAccessCache.get(String(user?.userId ?? "")) || null;
+  // Until access is known, don't show locks (avoids a flash for paid users).
+  const accessLoaded = Boolean(currentAccess);
+  const teaserCompanyIds = currentAccess?.teaserCompanyIds || {};
+  const cardAccess = currentAccess?.cardAccess || { allCards: false, categories: {} };
 
   const selectedCategory = parseGeneralCompanyCategoryParam(searchParams.get("category"));
   const focusCardId = String(searchParams.get("card") || "").trim();
@@ -178,15 +192,24 @@ export default function GeneralCompanyList() {
       try {
         const res = await billingAPI.getAccess();
         if (cancelled) return;
-        setTeaserCompanyIds(res.data?.teaserCompanyIds || {});
-        setCardAccess({
-          allCards: Boolean(res.data?.summary?.allCards),
-          categories: res.data?.summary?.categories || {},
-        });
+        const data = {
+          teaserCompanyIds: res.data?.teaserCompanyIds || {},
+          cardAccess: {
+            allCards: Boolean(res.data?.summary?.allCards),
+            categories: res.data?.summary?.categories || {},
+          },
+        };
+        billingAccessCache.set(String(user?.userId ?? ""), data);
+        setAccessState({ userKey: user?.userId ?? null, data });
       } catch {
-        if (!cancelled) {
-          setTeaserCompanyIds({});
-          setCardAccess({ allCards: false, categories: {} });
+        if (!cancelled && !billingAccessCache.has(String(user?.userId ?? ""))) {
+          setAccessState({
+            userKey: user?.userId ?? null,
+            data: {
+              teaserCompanyIds: {},
+              cardAccess: { allCards: false, categories: {} },
+            },
+          });
         }
       }
     })();
@@ -466,7 +489,7 @@ export default function GeneralCompanyList() {
                     isTeaser={
                       String(teaserCompanyIds[cardCategory] || "") === String(company._id)
                     }
-                    detailLocked={isGeneralCompanyCardDetailLocked({
+                    detailLocked={accessLoaded && isGeneralCompanyCardDetailLocked({
                       user,
                       cardAccess,
                       selectedCategory: cardCategory,

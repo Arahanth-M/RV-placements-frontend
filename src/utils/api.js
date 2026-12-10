@@ -103,6 +103,11 @@ export const authAPI = {
       collegeName,
       wantsPlatformAtCollege,
     }),
+  submitGeneralWhitelistRequest: ({ token, storageConsent }) =>
+    API.post("/api/auth/general-whitelist-request", {
+      token,
+      storageConsent,
+    }),
   submitCollegeEnrollmentInterest: ({ collegeName, email, contactName }) =>
     API.post('/api/auth/college-enrollment-interest', {
       collegeName,
@@ -825,6 +830,23 @@ export const platformAdminAPI = {
     API.put("/api/admin/platform/test-emails", { email, durationHours }),
   revokeTestEmail: (email) =>
     API.delete("/api/admin/platform/test-emails", { data: { email } }),
+  getLoginDomains: () => API.get("/api/admin/platform/login-domains"),
+  addLoginDomain: (domain) =>
+    API.post("/api/admin/platform/login-domains", { domain }),
+  removeLoginDomain: (domain) =>
+    API.delete("/api/admin/platform/login-domains", { data: { domain } }),
+  getLoginWhitelistRequests: (config) =>
+    API.get("/api/admin/platform/login-domains/whitelist-requests", config),
+  approveLoginWhitelistRequest: (id) =>
+    API.post(
+      `/api/admin/platform/login-domains/whitelist-requests/${encodeURIComponent(id)}/approve`
+    ),
+  dismissLoginWhitelistRequest: (id) =>
+    API.post(
+      `/api/admin/platform/login-domains/whitelist-requests/${encodeURIComponent(id)}/dismiss`
+    ),
+  removeLoginAllowedEmail: (email) =>
+    API.delete("/api/admin/platform/login-domains/allowed-emails", { data: { email } }),
 };
 
 /** Campus visit admin vs /general platform content admin. */

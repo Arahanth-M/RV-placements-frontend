@@ -168,6 +168,14 @@ export const RESUME_BUILDER_ENABLED =
     String(process.env.REACT_APP_ENABLE_RESUME_BUILDER || "").trim() === "1") ||
   (typeof window !== "undefined" && isResumeBuilderAllowedHostname(window.location.hostname));
 
+/**
+ * Peer sessions UI/route gate. Page, API client, and backend stay wired.
+ * Set `REACT_APP_ENABLE_PEER_SESSIONS=1` to show nav + enable `/general/peer-sessions`.
+ */
+export const PEER_SESSIONS_ENABLED =
+  typeof process !== "undefined" &&
+  String(process.env.REACT_APP_ENABLE_PEER_SESSIONS || "").trim() === "1";
+
 // Configuration
 const FRONTEND_PORT = 5173;
 export const CONFIG = {

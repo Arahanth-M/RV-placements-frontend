@@ -62,6 +62,38 @@ describe("generalCompanyPrepSummary", () => {
     expect(summary.countsLine).toMatch(/^2 OA questions/);
   });
 
+  it("unions OA, interview, and experience roles even when OA-only keys are missing from the catalog", () => {
+    const labels = prepRoleLabelsWithContent({
+      prepRoles: [
+        { key: "software-developer", label: "Software Developer" },
+        { key: "qa-engineer", label: "QA Engineer" },
+      ],
+      onlineQuestions_prepRoleKey: ["software-developer", "frontend-engineer"],
+      interviewQuestions_prepRoleKey: ["qa-engineer"],
+      interviewProcess: [{ prepRoleKey: "technical-support-engineer" }],
+      internshipExperience: [{ prepRoleKey: "software-developer" }],
+    });
+    expect(labels).toEqual([
+      "Software Developer",
+      "QA Engineer",
+      "frontend-engineer",
+      "technical-support-engineer",
+    ]);
+  });
+
+  it("prefers platformPrepCoverageByRole for the roles line when present", () => {
+    const labels = prepRoleLabelsWithContent({
+      prepRoles: [{ key: "sde", label: "SDE" }],
+      interviewQuestions_prepRoleKey: ["sde"],
+      platformPrepCoverageByRole: [
+        { key: "sde", label: "SDE", oa: 2, interview: 1, experiences: 0 },
+        { key: "qa", label: "QA Engineer", oa: 4, interview: 0, experiences: 1 },
+        { key: "empty", label: "Empty Role", oa: 0, interview: 0, experiences: 0 },
+      ],
+    });
+    expect(labels).toEqual(["SDE", "QA Engineer"]);
+  });
+
   it("builds header lines with counts and last updated", () => {
     const summary = buildGeneralCompanyPrepSummary({
       prepRoles: [{ key: "sde", label: "SDE" }],

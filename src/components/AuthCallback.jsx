@@ -4,7 +4,6 @@ import {
   tenantPath,
   toPostLoginAppPath,
   TENANT_BASE,
-  GENERAL_BASE,
   GENERAL_POST_LOGIN_PATH,
   generalPath,
 } from '../constants/tenant.js';
@@ -12,6 +11,7 @@ import { useAuth } from '../utils/AuthContext';
 import { authAPI, studentAPI } from '../utils/api';
 import { canAccessRvceTenant, isPlatformAdminUser } from '../utils/collegeScope.js';
 import BlockedLoginInterestForm from './BlockedLoginInterestForm';
+import GeneralWhitelistRequestForm from './GeneralWhitelistRequestForm.jsx';
 import AuthLoadingShimmer from './AuthLoadingShimmer.jsx';
 import PendingPrivacyConsent from './PendingPrivacyConsent.jsx';
 import {
@@ -38,6 +38,7 @@ const AuthCallback = () => {
   const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
   const [loginError, setLoginError] = useState(null);
   const [blockedIntentToken, setBlockedIntentToken] = useState("");
+  const [whitelistIntentToken, setWhitelistIntentToken] = useState("");
   const [pendingPrivacy, setPendingPrivacy] = useState(false);
   const handledRef = useRef(false);
 
@@ -159,6 +160,20 @@ const AuthCallback = () => {
             title: "Too many sign-ins",
             message:
               "Paid accounts are limited to 3 sign-ins in 24 hours on this email. Try again later, or use your own account.",
+          });
+        } else if (reason === 'general_domain') {
+          const intent = urlParams.get('whitelist_intent') || "";
+          setWhitelistIntentToken(intent);
+          if (intent) {
+            urlParams.delete('whitelist_intent');
+            const nextQuery = urlParams.toString();
+            const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ""}`;
+            window.history.replaceState({}, "", nextUrl);
+          }
+          setLoginError({
+            title: "Email not whitelisted",
+            message: "",
+            kind: "general_domain",
           });
         } else if (reason === 'domain') {
           const intent = urlParams.get('blocked_intent') || "";
@@ -394,6 +409,7 @@ const AuthCallback = () => {
   }
 
   if (loginError) {
+    const isGeneralDomain = loginError.kind === "general_domain";
     return (
       <div className="min-h-screen flex items-center justify-center bg-theme-app px-4">
         <div className="max-w-md w-full bg-theme-card border border-theme rounded-3xl p-8 text-center shadow-2xl">
@@ -401,7 +417,12 @@ const AuthCallback = () => {
           {loginError.message ? (
             <p className="text-sm text-theme-secondary">{loginError.message}</p>
           ) : null}
-          {blockedIntentToken ? (
+          {isGeneralDomain ? (
+            <GeneralWhitelistRequestForm
+              token={whitelistIntentToken}
+              onDeny={() => navigate("/", { replace: true })}
+            />
+          ) : blockedIntentToken ? (
             <BlockedLoginInterestForm
               token={blockedIntentToken}
               onSkip={() => navigate(TENANT_BASE, { replace: true })}

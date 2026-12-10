@@ -35,7 +35,7 @@ import {
   FaEnvelope,
 } from "react-icons/fa";
 import { adminAPI, platformAdminAPI } from "../utils/api";
-import { BASE_URL, RESUME_BUILDER_ENABLED } from "../utils/constants";
+import { BASE_URL, PEER_SESSIONS_ENABLED, RESUME_BUILDER_ENABLED } from "../utils/constants";
 import { PATH_COMPANY_CATEGORY, PATH_COMPANY_STATS } from "../constants/placementTiers.js";
 import {
   TENANT_BASE,
@@ -80,11 +80,15 @@ function buildStudentCornerLinks(base, isGeneral) {
         path: pathUnderBase(base, "/behavioral-coach"),
         icon: FaUserFriends,
       },
-      {
-        label: "Peer sessions",
-        path: pathUnderBase(base, "/peer-sessions"),
-        icon: FaUsers,
-      },
+      ...(PEER_SESSIONS_ENABLED
+        ? [
+            {
+              label: "Peer sessions",
+              path: pathUnderBase(base, "/peer-sessions"),
+              icon: FaUsers,
+            },
+          ]
+        : []),
       {
         label: "Challenges",
         path: pathUnderBase(base, "/challenges"),
