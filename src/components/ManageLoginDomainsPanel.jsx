@@ -28,10 +28,12 @@ export default function ManageLoginDomainsPanel() {
   const [allowedEmails, setAllowedEmails] = useState([]);
   const [restrictionActive, setRestrictionActive] = useState(false);
   const [domainInput, setDomainInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
   const [requests, setRequests] = useState([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingEmail, setSavingEmail] = useState(false);
   const [removing, setRemoving] = useState("");
   const [actingId, setActingId] = useState("");
   const [error, setError] = useState("");
@@ -86,8 +88,11 @@ export default function ManageLoginDomainsPanel() {
       setDomainInput("");
       setDomains(Array.isArray(data?.domains) ? data.domains : []);
       setRestrictionActive(Boolean(data?.restrictionActive));
+      if (Array.isArray(data?.allowedEmails)) {
+        setAllowedEmails(data.allowedEmails);
+      }
       setNotice(
-        `${data?.domain || next} added. Only matching emails (or individually whitelisted emails) can sign in to the general dashboard.`
+        `${data?.domain || next} added. Only allowlisted domains or individually whitelisted emails can sign in.`
       );
     } catch (err) {
       setError(err?.response?.data?.error || "Domain could not be added.");
@@ -104,10 +109,13 @@ export default function ManageLoginDomainsPanel() {
       const { data } = await platformAdminAPI.removeLoginDomain(target);
       setDomains(Array.isArray(data?.domains) ? data.domains : []);
       setRestrictionActive(Boolean(data?.restrictionActive));
+      if (Array.isArray(data?.allowedEmails)) {
+        setAllowedEmails(data.allowedEmails);
+      }
       setNotice(
         data?.restrictionActive
-          ? `${target} removed from the allowlist.`
-          : "All domains removed. General dashboard login has no domain restriction."
+          ? `${target} removed from the domain allowlist.`
+          : "All domains and individual emails cleared from restriction. General dashboard login is open."
       );
     } catch (err) {
       setError(err?.response?.data?.error || "Domain could not be removed.");
@@ -146,6 +154,33 @@ export default function ManageLoginDomainsPanel() {
     }
   };
 
+  const addAllowedEmail = async (event) => {
+    event.preventDefault();
+    const next = emailInput.trim();
+    if (!next) {
+      setError("Enter an email address to whitelist.");
+      return;
+    }
+    setSavingEmail(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data } = await platformAdminAPI.addLoginAllowedEmail(next);
+      setEmailInput("");
+      setAllowedEmails(Array.isArray(data?.allowedEmails) ? data.allowedEmails : []);
+      setRestrictionActive(Boolean(data?.restrictionActive));
+      setNotice(
+        data?.alreadyAllowed
+          ? `${data?.email || next} is already on the individual whitelist.`
+          : `${data?.email || next} whitelisted. Only allowlisted domains/emails can sign in.`
+      );
+    } catch (err) {
+      setError(err?.response?.data?.error || "Could not whitelist this email.");
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
   const removeAllowedEmail = async (email) => {
     setRemoving(email);
     setError("");
@@ -153,7 +188,12 @@ export default function ManageLoginDomainsPanel() {
     try {
       const { data } = await platformAdminAPI.removeLoginAllowedEmail(email);
       setAllowedEmails(Array.isArray(data?.allowedEmails) ? data.allowedEmails : []);
-      setNotice(`${email} removed from individual whitelist.`);
+      setRestrictionActive(Boolean(data?.restrictionActive));
+      setNotice(
+        data?.restrictionActive
+          ? `${email} removed from individual whitelist.`
+          : `${email} removed. General dashboard login is open (no domains or emails left).`
+      );
     } catch (err) {
       setError(err?.response?.data?.error || "Could not remove this email.");
     } finally {
@@ -175,19 +215,23 @@ export default function ManageLoginDomainsPanel() {
         <p className="mt-1 max-w-3xl text-sm text-theme-secondary">
           Restrict who can sign in to the general dashboard with Google. Add domains one by one
           (for example <span className="font-mono text-theme-primary">gmail.com</span> or{" "}
-          <span className="font-mono text-theme-primary">@college.edu</span>). Matching is
-          case-insensitive and includes subdomains. Leave the list empty for no domain
-          restriction — disposable and spam addresses stay blocked either way. Rejected users can
-          request email-level whitelist with consent; nothing is stored until they consent.
+          <span className="font-mono text-theme-primary">@college.edu</span>), and/or whitelist
+          individual emails below. Matching is case-insensitive and includes subdomains. Login is
+          open only when <span className="font-semibold text-theme-primary">both</span> the domain
+          list and the individual email list are empty — disposable and spam addresses stay blocked
+          either way. Rejected users can request email-level whitelist with consent; nothing is
+          stored until they consent.
         </p>
         <p className="mt-2 text-sm text-theme-secondary">
           Status:{" "}
           {restrictionActive ? (
             <span className="font-semibold text-amber-600">
-              Restriction on — allowlisted domains or individually whitelisted emails
+              Restriction on — only allowlisted domains or individually whitelisted emails
             </span>
           ) : (
-            <span className="font-semibold text-emerald-600">No domain restriction</span>
+            <span className="font-semibold text-emerald-600">
+              No restriction (domains and individual emails both empty)
+            </span>
           )}
           {pendingCount > 0 ? (
             <span className="ml-2 font-semibold text-amber-600">
@@ -230,8 +274,10 @@ export default function ManageLoginDomainsPanel() {
       <div className="overflow-hidden rounded-2xl border border-theme bg-theme-card">
         {domains.length === 0 ? (
           <p className="p-4 text-sm text-theme-secondary">
-            No domains configured. Any non-disposable Google account can sign in to the general
-            dashboard.
+            No domains configured.
+            {allowedEmails.length > 0
+              ? " Restriction is still on because individual emails are whitelisted — only those emails (plus platform owners / test emails) can sign in."
+              : " With the individual email list also empty, any non-disposable Google account can sign in to the general dashboard."}
           </p>
         ) : (
           <ul className="divide-y divide-theme">
@@ -358,9 +404,37 @@ export default function ManageLoginDomainsPanel() {
         <div>
           <h4 className="text-sm font-semibold text-theme-primary">Individually whitelisted emails</h4>
           <p className="mt-1 text-xs text-theme-secondary">
-            These emails can sign in even when their domain is not on the domain allowlist.
+            These emails can sign in even when their domain is not on the domain allowlist. If this
+            list has any emails (even with no domains), only allowlisted domains/emails can sign in.
+            Add an email directly here, or approve a pending whitelist request above.
           </p>
         </div>
+        <form
+          onSubmit={addAllowedEmail}
+          className="rounded-2xl border border-theme bg-theme-card p-4 sm:p-5"
+        >
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+            <label className="block text-sm font-semibold text-theme-primary">
+              Email
+              <input
+                type="email"
+                value={emailInput}
+                onChange={(event) => setEmailInput(event.target.value)}
+                placeholder="student@example.com"
+                className={`${inputClass} mt-1.5`}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={savingEmail}
+              className="rounded-xl bg-theme-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {savingEmail ? "Adding…" : "Add email"}
+            </button>
+          </div>
+        </form>
         <div className="overflow-hidden rounded-2xl border border-theme bg-theme-card">
           {allowedEmails.length === 0 ? (
             <p className="p-4 text-sm text-theme-secondary">No individually whitelisted emails.</p>

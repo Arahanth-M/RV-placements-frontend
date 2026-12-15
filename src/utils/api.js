@@ -845,6 +845,8 @@ export const platformAdminAPI = {
     API.post(
       `/api/admin/platform/login-domains/whitelist-requests/${encodeURIComponent(id)}/dismiss`
     ),
+  addLoginAllowedEmail: (email) =>
+    API.post("/api/admin/platform/login-domains/allowed-emails", { email }),
   removeLoginAllowedEmail: (email) =>
     API.delete("/api/admin/platform/login-domains/allowed-emails", { data: { email } }),
 };
