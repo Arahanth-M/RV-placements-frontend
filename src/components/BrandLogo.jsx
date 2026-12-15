@@ -3,7 +3,7 @@ import campusLogo from "../assets/logo.webp";
 import { isGeneralAppPath, isTenantAppPath } from "../constants/tenant.js";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 
-const PLATFORM_LOGO_SRC = "/ospp-logo.png";
+const PLATFORM_LOGO_SRC = "/ospp-logo.webp";
 
 export default function BrandLogo({
   className = "",
