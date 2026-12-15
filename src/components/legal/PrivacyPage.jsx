@@ -446,6 +446,17 @@ export default function PrivacyPage() {
           staff access to what is needed to operate the service. No method of transmission or
           storage is completely secure; please keep your sign-in credentials safe.
         </p>
+        <p>
+          Attempting to cause a data breach, gain unauthorized access, deploy malware, or otherwise
+          attack, disrupt, or misuse our systems, user data, or the platform is strictly not
+          allowed. {LEGAL_OPERATOR} may take necessary action in response, including suspending or
+          terminating access, blocking offenders, preserving evidence, notifying authorities where
+          appropriate, and seeking legal remedies. See also our{" "}
+          <Link className="text-theme-accent underline" to={legalPath("/terms")}>
+            Terms &amp; Conditions
+          </Link>
+          .
+        </p>
       </LegalSection>
 
       <LegalSection title="13. Personal data breaches">
@@ -454,6 +465,11 @@ export default function PrivacyPage() {
           applicable law, including notifying affected individuals and the Data Protection Board of
           India as required, and providing information about the incident and recommended
           precautions where appropriate.
+        </p>
+        <p>
+          Users must not attempt to create, exploit, or assist in any personal data breach or
+          security incident. Such conduct is prohibited and may result in account action and
+          referral to competent authorities, in addition to any remedies available under law.
         </p>
       </LegalSection>
 

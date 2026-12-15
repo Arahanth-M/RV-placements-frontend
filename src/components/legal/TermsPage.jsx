@@ -10,7 +10,7 @@ export default function TermsPage() {
     <LegalPageLayout
       title="Terms & Conditions"
       subtitle={`Rules that govern use of ${LEGAL_BRAND}, operated by ${LEGAL_OPERATOR}.`}
-      lastUpdated="25 October 2026"
+      lastUpdated="15 December 2026"
     >
       <LegalSection title="Agreement">
         <p>
@@ -89,6 +89,25 @@ export default function TermsPage() {
           <li>Do not copy, sell, or publish paid company content, mock questions, or PrepPath output as your own product.</li>
           <li>Treat AI-generated feedback as guidance, not as official hiring criteria.</li>
         </ul>
+      </LegalSection>
+
+      <LegalSection title="Security, attacks, and misuse">
+        <p>
+          Any attempt to compromise the security, integrity, or availability of {LEGAL_BRAND},{" "}
+          {LEGAL_OPERATOR}, our users, or our systems is strictly prohibited. This includes, without
+          limitation: attempting or facilitating a data breach; unauthorized access to accounts,
+          databases, or infrastructure; probing, scanning, or exploiting vulnerabilities; injecting
+          or distributing malware, ransomware, spyware, or other harmful code; phishing, credential
+          theft, denial-of-service or other attacks; or any similar activity intended to disrupt,
+          damage, or steal data or services.
+        </p>
+        <p>
+          If we detect or reasonably suspect such conduct, we may take any action we consider
+          necessary, including suspending or permanently terminating accounts, blocking access,
+          preserving evidence, notifying affected parties or authorities, pursuing civil remedies,
+          and cooperating with law-enforcement or regulatory investigations. You may also face
+          liability under applicable Indian cyber and criminal laws.
+        </p>
       </LegalSection>
 
       <LegalSection title="Payment terms">
