@@ -73,6 +73,22 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
+      <LegalSection title="AI-generated questions and solutions">
+        <p>
+          Some questions, solutions, explanations, feedback, PrepPath plans, behavioural-coach
+          responses, mock-interview content, and related study material on {LEGAL_BRAND} may be
+          generated or assisted by artificial intelligence. AI output can be incomplete, outdated,
+          or incorrect.
+        </p>
+        <p>
+          You should independently verify any question, answer, code, solution, or advice before
+          relying on it for exams, interviews, coursework, or employment decisions. {LEGAL_BRAND}{" "}
+          and {LEGAL_OPERATOR} do not warrant that AI-generated or AI-assisted content is accurate,
+          complete, or fit for any particular purpose. Use of such content is at your own risk and
+          for educational preparation only.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Accounts and eligibility">
         <p>
           You must provide accurate information, keep your login secure, and use the service only
@@ -87,7 +103,10 @@ export default function TermsPage() {
           <li>Use the platform lawfully and in line with your college’s academic honesty rules.</li>
           <li>Do not upload malware, attempt to bypass paywalls, or attack our systems.</li>
           <li>Do not copy, sell, or publish paid company content, mock questions, or PrepPath output as your own product.</li>
-          <li>Treat AI-generated feedback as guidance, not as official hiring criteria.</li>
+          <li>
+            Treat AI-generated feedback, questions, and solutions as guidance only — verify them
+            yourself; they may be wrong.
+          </li>
         </ul>
       </LegalSection>
 
@@ -138,7 +157,9 @@ export default function TermsPage() {
           To the fullest extent permitted by Indian law, {LEGAL_OPERATOR} is not liable for loss of
           data, placement outcomes, third-party UPI/card failures, or indirect damages. Our
           aggregate liability for a paid plan is limited to the amount you paid for that plan.
-          Content is for education only.
+          Content is for education only. We are not liable for decisions you make based on
+          AI-generated or AI-assisted questions, solutions, or feedback that turn out to be
+          inaccurate.
         </p>
       </LegalSection>
 
