@@ -25,7 +25,6 @@ import MinCgpaGapsPage from "./components/MinCgpaGapsPage";
 import RvitmDataPage from "./components/RvitmDataPage";
 import Events from "./components/Events";
 import Analytics from "./components/Analytics";
-import Developers from "./components/Developers";
 import StudentProfilePage from "./components/StudentProfilePage";
 import MySubmissionsPage from "./components/MySubmissionsPage";
 import PlacementPopupWrapper from "./components/PlacementPopupWrapper";
@@ -193,7 +192,6 @@ function AppShell() {
               </ProtectedSpcRoute>
             }
           />
-          <Route path="/team" element={<Developers />} />
           <Route
             path="/profile"
             element={
