@@ -89,7 +89,7 @@ const FALLBACK_COMPANIES = [
 /** Sample quotes for the general dashboard home (rotated randomly on each visit). */
 const STUDENT_TESTIMONIALS = [
   {
-    name: "Ananya K.",
+    name: "Darshan",
     detail: "Final-year CSE · Bengaluru",
     quote:
       "Company-wise interview experiences saved me hours of random Googling. I knew what Round 2 actually felt like before I walked in.",
@@ -107,7 +107,7 @@ const STUDENT_TESTIMONIALS = [
       "PrepPath stopped me from jumping between fifty tabs. One plan, clear weekly targets, and I could see progress before drives started.",
   },
   {
-    name: "Vikram R.",
+    name: "Rahul",
     detail: "CSE · Off-campus focus",
     quote:
       "OA questions tagged by company helped me revise patterns that actually show up. Felt much less blind going into online tests.",
@@ -131,7 +131,7 @@ const STUDENT_TESTIMONIALS = [
       "Short daily challenges kept me honest when motivation dipped. Seeing where I stood vs peers pushed me to stay consistent.",
   },
   {
-    name: "Nikhil B.",
+    name: "Mrinal",
     detail: "ECE · Drive calendar user",
     quote:
       "Drive calendar and reminders meant I didn’t miss a single eligibility window. That alone was worth using the platform seriously.",

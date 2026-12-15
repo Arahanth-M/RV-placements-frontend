@@ -140,7 +140,17 @@ export default function PlatformFooter() {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-theme pt-8 text-sm text-theme-secondary sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} onestopplacementprep. All rights reserved.</p>
-          <p className="text-theme-secondary/70">Built for campuses · Powered by Devomation AI</p>
+          <div className="flex flex-col gap-1 sm:items-end">
+            <p className="text-theme-secondary/70">Built for campuses · Powered by Devomation AI</p>
+            <a
+              href="https://logo.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-theme-secondary/70 transition-colors hover:text-theme-accent"
+            >
+              Logos provided by Logo.dev
+            </a>
+          </div>
         </div>
       </div>
     </footer>

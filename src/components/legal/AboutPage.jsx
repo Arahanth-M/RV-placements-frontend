@@ -75,6 +75,25 @@ export default function AboutPage() {
           .
         </p>
       </LegalSection>
+
+      <LegalSection title="Company logos">
+        <p>
+          Company logos are shown only to help identify companies discussed on this platform.
+          Logos belong to their respective trademark owners. {LEGAL_BRAND} is not affiliated with,
+          endorsed by, or partnered with those companies unless we say so expressly.
+        </p>
+        <p>
+          <a
+            className="text-theme-accent underline"
+            href="https://logo.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Logos provided by Logo.dev
+          </a>
+          .
+        </p>
+      </LegalSection>
     </LegalPageLayout>
   );
 }
