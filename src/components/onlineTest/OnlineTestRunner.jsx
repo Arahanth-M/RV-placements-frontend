@@ -24,6 +24,12 @@ const VIOLATION_TEXT = {
 const RESUME_GRACE_MS = 1500;
 /** A blur only counts if focus is still gone after this delay. */
 const BLUR_CONFIRM_MS = 400;
+/** Unsent answers are saved after this much inactivity (also when leaving the question). */
+const IDLE_SAVE_MS = 3000;
+/** Longest a submit or violation report waits for pending answers to reach the server. */
+const FLUSH_WAIT_MS = 3000;
+/** Pending answers are pushed this long before the deadline; the server rejects saves after it. */
+const DEADLINE_FLUSH_SECONDS = 5;
 
 function answersById(list) {
   const map = {};
@@ -51,6 +57,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitStep, setSubmitStep] = useState("");
 
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -60,6 +67,8 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
   const pendingRef = useRef(new Map());
   const inflightRef = useRef(new Set());
   const retryTimerRef = useRef(null);
+  const idleTimerRef = useRef(null);
+  const deadlineFlushedRef = useRef(false);
   const deadlineMsRef = useRef(
     Date.now() + (new Date(initial.deadlineAt) - new Date(initial.serverNow))
   );
@@ -69,6 +78,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
       if (finishedRef.current) return;
       finishedRef.current = true;
       clearTimeout(retryTimerRef.current);
+      clearTimeout(idleTimerRef.current);
       await exitFullscreen();
       onSubmitted(reason);
     },
@@ -80,7 +90,9 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
     return () => setIsInterviewLocked(false);
   }, [setIsInterviewLocked]);
 
-  // ---- autosave queue: one in-flight request per question, latest state wins ----
+  // ---- save queue: one in-flight request per question, latest state wins.
+  // Changes are sent when the candidate leaves the question, after IDLE_SAVE_MS
+  // of inactivity, and before any submit or violation report. ----
   const refreshSaveState = useCallback(() => {
     if (inflightRef.current.size || pendingRef.current.size) setSaveState("saving");
     else setSaveState((s) => (s === "error" ? s : "saved"));
@@ -123,6 +135,24 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
     [testId, finish, refreshSaveState]
   );
 
+  const flushAll = useCallback(() => {
+    clearTimeout(idleTimerRef.current);
+    for (const id of [...pendingRef.current.keys()]) void flush(id);
+  }, [flush]);
+
+  /** Sends every pending answer and waits (up to FLUSH_WAIT_MS) until none is pending or in flight. */
+  const settleSaves = useCallback(async () => {
+    flushAll();
+    const until = Date.now() + FLUSH_WAIT_MS;
+    while (
+      (pendingRef.current.size || inflightRef.current.size) &&
+      Date.now() < until &&
+      !finishedRef.current
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }, [flushAll]);
+
   const updateAnswer = useCallback(
     (questionId, patch) => {
       const prev = answersRef.current[questionId] || { questionId, selectedOptionIds: [] };
@@ -133,35 +163,50 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
         markedForReview: next.markedForReview === true,
         visited: true,
       });
-      void flush(questionId);
+      setSaveState("saving");
+      clearTimeout(idleTimerRef.current);
+      if (deadlineFlushedRef.current) void flush(questionId);
+      else idleTimerRef.current = setTimeout(flushAll, IDLE_SAVE_MS);
     },
-    [flush]
+    [flush, flushAll]
   );
 
   const current = questions[index];
   const currentAnswer = answers[current?.questionId] || {};
+  const currentQuestionId = current?.questionId;
 
   useEffect(() => {
-    if (current && !answersRef.current[current.questionId]?.visited) {
-      updateAnswer(current.questionId, {});
+    if (currentQuestionId && !answersRef.current[currentQuestionId]?.visited) {
+      updateAnswer(currentQuestionId, {});
     }
-  }, [current, updateAnswer]);
+  }, [currentQuestionId, updateAnswer]);
+
+  useEffect(() => {
+    if (!currentQuestionId) return undefined;
+    return () => void flush(currentQuestionId);
+  }, [currentQuestionId, flush]);
+
+  useEffect(() => () => clearTimeout(idleTimerRef.current), []);
 
   // ---- timer ----
   useEffect(() => {
     const id = setInterval(() => {
       const left = Math.max(0, (deadlineMsRef.current - Date.now()) / 1000);
       setRemaining(left);
+      if (left <= DEADLINE_FLUSH_SECONDS && !deadlineFlushedRef.current) {
+        deadlineFlushedRef.current = true;
+        flushAll();
+      }
       if (left <= 0 && !finishedRef.current) {
         clearInterval(id);
-        onlineTestAPI
-          .submit(testId)
+        settleSaves()
+          .then(() => onlineTestAPI.submit(testId))
           .catch(() => {})
           .finally(() => void finish("time_up"));
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [testId, finish]);
+  }, [testId, finish, flushAll, settleSaves]);
 
   // ---- proctoring: one recorded violation per time the candidate leaves ----
   const reportViolation = useCallback(
@@ -169,6 +214,9 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
       if (finishedRef.current || awayRef.current) return;
       awayRef.current = true;
       setAway({ type });
+      // The server may auto-submit on this violation, so pending answers go first.
+      await settleSaves();
+      if (finishedRef.current) return;
       try {
         const { data } = await onlineTestAPI.recordViolation(testId, {
           type,
@@ -181,7 +229,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
         if (err?.response?.status === 404) void finish(TEST_WITHDRAWN);
       }
     },
-    [testId, finish]
+    [testId, finish, settleSaves]
   );
 
   /**
@@ -288,6 +336,10 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
   const submitNow = async () => {
     setSubmitting(true);
     setSubmitError("");
+    setSubmitStep("saving");
+    await settleSaves();
+    if (finishedRef.current) return;
+    setSubmitStep("submitting");
     try {
       const { data } = await onlineTestAPI.submit(testId);
       void finish(data?.submitReason || "manual");
@@ -298,6 +350,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
       }
       setSubmitError(apiErrorMessage(err, "Could not submit. Check your connection and try again."));
       setSubmitting(false);
+      setSubmitStep("");
     }
   };
 
@@ -606,7 +659,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
                 disabled={submitting}
                 className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
-                {submitting ? "Submitting…" : "Submit"}
+                {submitStep === "saving" ? "Saving your answers…" : submitting ? "Submitting…" : "Submit"}
               </button>
             </div>
           </div>
