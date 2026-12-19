@@ -2,10 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FaChevronRight, FaSearch } from "react-icons/fa";
 import CompanyCard from "./CompanyCard";
-import AnimatedLogoGrid from "./AnimatedLogoGrid";
+import HubCategoryLogoGrid from "./HubCategoryLogoGrid";
 import {
-  CategoryTileShimmer,
-  CategoryTilesGridShimmer,
   CompanyCardGridShimmer,
 } from "./StatsLoadingShimmer";
 import {
@@ -38,11 +36,11 @@ import {
   readGeneralCompanyList,
   writeGeneralCompanyList,
 } from "../utils/generalCompanyListCache.js";
-import { peekCompanyLogo, requestCompanyLogo } from "../utils/companyLogoBatch.js";
 import {
-  LIST_LOGO_PIXEL_SIZE,
-  resolveCompanyLogoTarget,
-} from "../utils/companyLogoSrc.js";
+  readGeneralCategoryCounts,
+  sanitizeCounts,
+  writeGeneralCategoryCounts,
+} from "../utils/generalCategoryCountsCache.js";
 
 /** Jump to top of the document (and common scroll roots). Instant — smooth scroll loses to focus restore. */
 function scrollWindowToTop() {
@@ -62,23 +60,6 @@ const COMPANIES_PER_PAGE = 9;
 
 /** Last billing access response per user, so returning to the list never flashes lock icons. */
 const billingAccessCache = new Map();
-
-const CATEGORY_TILE_LOGO_GRID = 4;
-/** Reveal 2 tiles per tick so each flush fills one BATCH_CHUNK of 8 logos. */
-const CATEGORY_REVEAL_STEP = 2;
-/** Gap between reveal steps — next batch is prefetched during this window. */
-const CATEGORY_REVEAL_MS = 450;
-
-function prefetchCategoryTileLogos(companies) {
-  for (const company of (Array.isArray(companies) ? companies : []).slice(
-    0,
-    CATEGORY_TILE_LOGO_GRID
-  )) {
-    const target = resolveCompanyLogoTarget(company, LIST_LOGO_PIXEL_SIZE);
-    if (!target.domain || peekCompanyLogo(target.cacheKey)) continue;
-    void requestCompanyLogo(target);
-  }
-}
 
 function uniqueCompaniesById(list) {
   const seen = new Set();
@@ -121,7 +102,9 @@ export default function GeneralCompanyList() {
   const isPlatformAdmin = isPlatformAdminUser(user);
   const [companies, setCompanies] = useState(() => readGeneralCompanyList() || []);
   const [fetchDone, setFetchDone] = useState(() => Boolean(readGeneralCompanyList()));
-  const [visibleCategoryCount, setVisibleCategoryCount] = useState(0);
+  const [categoryCounts, setCategoryCounts] = useState(() =>
+    readGeneralCategoryCounts(user?.userId)
+  );
   const [helpfulStatusByCompanyId, setHelpfulStatusByCompanyId] = useState({});
   const [accessState, setAccessState] = useState(() => ({
     userKey: user?.userId ?? null,
@@ -253,58 +236,41 @@ export default function GeneralCompanyList() {
     [companies]
   );
 
-  // Reveal two category tiles per tick (8 logos ≈ one batch chunk).
+  // Hub counts arrive well before the full list; the list's own counts win once loaded.
   useEffect(() => {
-    if (!fetchDone || selectedCategory || hubSearchActive) {
-      return undefined;
-    }
-    const total = GENERAL_COMPANY_CATEGORIES.length;
-    const initial = Math.min(CATEGORY_REVEAL_STEP, total);
-    setVisibleCategoryCount(initial);
-    if (initial >= total) return undefined;
-
-    let shown = initial;
-    const timer = window.setInterval(() => {
-      shown = Math.min(total, shown + CATEGORY_REVEAL_STEP);
-      setVisibleCategoryCount(shown);
-      if (shown >= total) window.clearInterval(timer);
-    }, CATEGORY_REVEAL_MS);
-
+    if (fetchDone) return undefined;
+    let cancelled = false;
+    const cached = readGeneralCategoryCounts(user?.userId);
+    if (cached) setCategoryCounts(cached);
+    companyAPI
+      .getGeneralCategoryCounts()
+      .then((res) => {
+        if (cancelled) return;
+        const clean = sanitizeCounts(res.data?.counts);
+        if (!clean) return;
+        writeGeneralCategoryCounts(user?.userId, clean);
+        setCategoryCounts(clean);
+      })
+      .catch(() => {
+        // Keep the last known counts; the full list still fills them in.
+      });
     return () => {
-      window.clearInterval(timer);
+      cancelled = true;
     };
-  }, [fetchDone, selectedCategory, hubSearchActive]);
+  }, [fetchDone, user?.userId]);
 
-  // Prefetch the next reveal step's logos during the stagger gap.
   useEffect(() => {
-    if (!fetchDone || selectedCategory || hubSearchActive || visibleCategoryCount <= 0) {
-      return;
-    }
-    const nextStart = visibleCategoryCount;
-    const nextEnd = Math.min(
-      GENERAL_COMPANY_CATEGORIES.length,
-      visibleCategoryCount + CATEGORY_REVEAL_STEP
+    if (!fetchDone || companies.length === 0) return;
+    writeGeneralCategoryCounts(
+      user?.userId,
+      Object.fromEntries(
+        GENERAL_COMPANY_CATEGORIES.map((category) => [
+          category.id,
+          (groupedCompanies[category.id] || []).length,
+        ])
+      )
     );
-    for (let i = nextStart; i < nextEnd; i += 1) {
-      const category = GENERAL_COMPANY_CATEGORIES[i];
-      prefetchCategoryTileLogos(groupedCompanies[category.id] || []);
-    }
-  }, [
-    fetchDone,
-    selectedCategory,
-    hubSearchActive,
-    visibleCategoryCount,
-    groupedCompanies,
-  ]);
-
-  const revealedCategories = useMemo(
-    () => GENERAL_COMPANY_CATEGORIES.slice(0, Math.max(0, visibleCategoryCount)),
-    [visibleCategoryCount]
-  );
-  const pendingCategories = useMemo(
-    () => GENERAL_COMPANY_CATEGORIES.slice(Math.max(0, visibleCategoryCount)),
-    [visibleCategoryCount]
-  );
+  }, [fetchDone, companies.length, groupedCompanies, user?.userId]);
 
   const companyCategoryById = useMemo(() => {
     const map = new Map();
@@ -590,15 +556,17 @@ export default function GeneralCompanyList() {
               {searchBar}
               {hubSearchActive ? (
                 companyResults
-              ) : !fetchDone ? (
-                <CategoryTilesGridShimmer count={GENERAL_COMPANY_CATEGORIES.length} />
               ) : (
                 <div
                   className="mx-auto grid min-w-0 w-full max-w-6xl auto-rows-auto grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-5 md:gap-6 lg:grid-cols-3"
-                  aria-busy={pendingCategories.length > 0 ? "true" : undefined}
+                  aria-busy={fetchDone || categoryCounts ? undefined : "true"}
                 >
-                  {revealedCategories.map((category) => {
+                  {GENERAL_COMPANY_CATEGORIES.map((category) => {
                     const list = groupedCompanies[category.id] || [];
+                    const count = fetchDone
+                      ? list.length
+                      : categoryCounts?.[category.id] ?? null;
+                    const isEmpty = count === 0;
                     return (
                       <button
                         key={category.id}
@@ -616,31 +584,26 @@ export default function GeneralCompanyList() {
                             </p>
                           </div>
                           <div className="mb-3 flex min-h-[156px] flex-1 items-center justify-center sm:mb-4 sm:min-h-[120px] md:min-h-[140px]">
-                            {list.length > 0 ? (
-                              <AnimatedLogoGrid
-                                companies={list.slice(0, CATEGORY_TILE_LOGO_GRID)}
-                                gridSize={CATEGORY_TILE_LOGO_GRID}
-                                disableRotation
-                                pixelSize={LIST_LOGO_PIXEL_SIZE}
-                                loading="eager"
-                              />
-                            ) : (
+                            {isEmpty ? (
                               <p className="text-sm italic text-theme-muted">No companies yet</p>
+                            ) : (
+                              <HubCategoryLogoGrid categoryId={category.id} />
                             )}
                           </div>
                           <div className="mt-auto flex items-center justify-between border-t border-theme pt-1 font-medium text-theme-primary">
-                            <span className="text-sm sm:text-base">
-                              {list.length} {list.length === 1 ? "company" : "companies"}
-                            </span>
+                            {count != null ? (
+                              <span className="text-sm sm:text-base">
+                                {count} {count === 1 ? "company" : "companies"}
+                              </span>
+                            ) : (
+                              <span className="my-0.5 h-4 w-24 rounded stats-shimmer" aria-hidden />
+                            )}
                             <FaChevronRight className="shrink-0 text-theme-muted" aria-hidden />
                           </div>
                         </div>
                       </button>
                     );
                   })}
-                  {pendingCategories.map((category) => (
-                    <CategoryTileShimmer key={`pending-${category.id}`} />
-                  ))}
                 </div>
               )}
             </>

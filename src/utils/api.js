@@ -217,6 +217,8 @@ export const companyAPI = {
   getPlatformPrepCatalog: () => API.get("/api/companies/platform-prep-catalog"),
   /** /general-only companies created by platform admin (no campus visit). */
   getPlatformListedCompanies: () => API.get("/api/companies/platform-listed"),
+  /** /general hub tile counts only ({ counts: { [categoryId]: n }, total }). */
+  getGeneralCategoryCounts: () => API.get("/api/companies/general-category-counts"),
   getPlatformContent: (id) =>
     API.get(`/api/companies/platform-content/${encodeURIComponent(String(id || ""))}`),
   savePlatformContent: (id, payload) =>
@@ -928,6 +930,44 @@ export const driveCalendarAPI = {
       itemId,
       done,
     }),
+};
+
+const onlineTestPath = (testId, suffix = "") =>
+  `/api/online-tests/${encodeURIComponent(testId)}${suffix}`;
+
+/** Student side of online MCQ hiring tests (scores are never returned here). */
+export const onlineTestAPI = {
+  list: () => API.get("/api/online-tests"),
+  get: (testId) => API.get(onlineTestPath(testId)),
+  start: (testId, body) => API.post(onlineTestPath(testId, "/start"), body),
+  getAttempt: (testId) => API.get(onlineTestPath(testId, "/attempt")),
+  saveAnswer: (testId, questionId, body) =>
+    API.put(onlineTestPath(testId, `/attempt/answers/${encodeURIComponent(questionId)}`), body),
+  recordViolation: (testId, body) => API.post(onlineTestPath(testId, "/attempt/violations"), body),
+  submit: (testId) => API.post(onlineTestPath(testId, "/attempt/submit")),
+};
+
+const ONLINE_TEST_ADMIN = "/api/admin/platform/online-tests";
+
+/** Platform admin: tests (one institution each), results, shortlisting. */
+export const platformOnlineTestAPI = {
+  listInstitutionNames: () => API.get(`${ONLINE_TEST_ADMIN}/institution-names`),
+  listQuestionBanks: () => API.get(`${ONLINE_TEST_ADMIN}/question-banks`),
+  listTests: () => API.get(`${ONLINE_TEST_ADMIN}/tests`),
+  createTest: (body) => API.post(`${ONLINE_TEST_ADMIN}/tests`, body),
+  updateTest: (testId, body) =>
+    API.patch(`${ONLINE_TEST_ADMIN}/tests/${encodeURIComponent(testId)}`, body),
+  deleteTest: (testId) => API.delete(`${ONLINE_TEST_ADMIN}/tests/${encodeURIComponent(testId)}`),
+  getResults: (testId) => API.get(`${ONLINE_TEST_ADMIN}/tests/${encodeURIComponent(testId)}/results`),
+  getAttempt: (testId, attemptId) =>
+    API.get(
+      `${ONLINE_TEST_ADMIN}/tests/${encodeURIComponent(testId)}/attempts/${encodeURIComponent(attemptId)}`
+    ),
+  setShortlisted: (testId, attemptId, isShortlisted) =>
+    API.patch(
+      `${ONLINE_TEST_ADMIN}/tests/${encodeURIComponent(testId)}/attempts/${encodeURIComponent(attemptId)}/shortlist`,
+      { isShortlisted }
+    ),
 };
 
 export const studentAPI = {

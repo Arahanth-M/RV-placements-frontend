@@ -45,6 +45,8 @@ import BehavioralCoachPage from "./components/BehavioralCoachPage";
 import PeerSessionsPage from "./components/PeerSessionsPage";
 import PracticeChallengesPage from "./components/PracticeChallengesPage";
 import DriveCalendarPage from "./components/DriveCalendarPage";
+import OnlineTestsPage from "./components/onlineTest/OnlineTestsPage";
+import OnlineTestPage from "./components/onlineTest/OnlineTestPage";
 import Feedback from "./components/Feedback";
 import UserManual from "./components/UserManual";
 import ResumeBuilderPage from "./components/ResumeBuilderPage";
@@ -388,6 +390,22 @@ function StudentFeatureRoutes({
             }
           />
           <Route
+            path="online-tests"
+            element={
+              <ProtectedRoute>
+                <OnlineTestsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="online-tests/:testId"
+            element={
+              <ProtectedRoute>
+                <OnlineTestPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="reported-questions"
             element={
               <ProtectedRoute>
@@ -402,6 +420,7 @@ function StudentFeatureRoutes({
           <Route path="peer-sessions" element={generalOnlyFallback} />
           <Route path="challenges" element={generalOnlyFallback} />
           <Route path="drive-calendar" element={generalOnlyFallback} />
+          <Route path="online-tests/*" element={generalOnlyFallback} />
           <Route path="reported-questions" element={generalOnlyFallback} />
         </>
       )}

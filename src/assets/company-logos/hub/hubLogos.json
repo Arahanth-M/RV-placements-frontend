@@ -1,0 +1,200 @@
+{
+  "fintech": [
+    {
+      "name": "Arcesium",
+      "domain": "arcesium.com",
+      "file": "arcesium.webp"
+    },
+    {
+      "name": "Axis Bank",
+      "domain": "axisbank.com",
+      "file": "axis-bank.webp"
+    },
+    {
+      "name": "BNY Mellon",
+      "domain": "bnymellon.com",
+      "file": "bny-mellon.webp"
+    },
+    {
+      "name": "Commonwealth Bank of Australia (CBA)",
+      "domain": "commbank.com.au",
+      "file": "commonwealth-bank-of-australia.webp"
+    }
+  ],
+  "ecommerce": [
+    {
+      "name": "7-Eleven",
+      "domain": "7eleven.com",
+      "file": "7-eleven.webp"
+    },
+    {
+      "name": "Amazon",
+      "domain": "amazon.com",
+      "file": "amazon.webp"
+    },
+    {
+      "name": "Eternal Limited",
+      "domain": "eternallimited.com",
+      "file": "eternal-limited.webp"
+    },
+    {
+      "name": "Falabella India",
+      "domain": "falabellaindia.com",
+      "file": "falabella-india.webp"
+    }
+  ],
+  "aiml-cyber": [
+    {
+      "name": "Arctic Wolf",
+      "domain": "arcticwolf.com",
+      "file": "arctic-wolf.webp"
+    },
+    {
+      "name": "Auxia",
+      "domain": "auxia.io",
+      "file": "auxia.webp"
+    },
+    {
+      "name": "Draup Business Solutions",
+      "domain": "draup.com",
+      "file": "draup-business-solutions.webp"
+    },
+    {
+      "name": "EGDK",
+      "domain": "egsoftware.com",
+      "file": "egdk.webp"
+    }
+  ],
+  "semiconductors": [
+    {
+      "name": "Analog Devices",
+      "domain": "analog.com",
+      "file": "analog-devices.webp"
+    },
+    {
+      "name": "ARM",
+      "domain": "arm.com",
+      "file": "arm.webp"
+    },
+    {
+      "name": "Ascent Circuits",
+      "domain": "ascentcircuits.com",
+      "file": "ascent-circuits.webp"
+    },
+    {
+      "name": "Global Foundries",
+      "domain": "globalfoundries.com",
+      "file": "global-foundries.webp"
+    }
+  ],
+  "enterprise": [
+    {
+      "name": "Adobe",
+      "domain": "adobe.com",
+      "file": "adobe.webp"
+    },
+    {
+      "name": "Amagi Media Labs",
+      "domain": "amagi.com",
+      "file": "amagi-media-labs.webp"
+    },
+    {
+      "name": "Applied Materials",
+      "domain": "appliedmaterials.com",
+      "file": "applied-materials.webp"
+    },
+    {
+      "name": "AppsForBharat",
+      "domain": "appsforbharat.com",
+      "file": "appsforbharat.webp"
+    }
+  ],
+  "product": [
+    {
+      "name": "ABB",
+      "domain": "abb.com",
+      "file": "abb.webp"
+    },
+    {
+      "name": "Airbus",
+      "domain": "airbus.com",
+      "file": "airbus.webp"
+    },
+    {
+      "name": "Akzonobel",
+      "domain": "akzonobel.com",
+      "file": "akzonobel.webp"
+    },
+    {
+      "name": "AMD",
+      "domain": "amd.com",
+      "file": "amd.webp"
+    }
+  ],
+  "service": [
+    {
+      "name": "Accenture",
+      "domain": "accenture.com",
+      "file": "accenture.webp"
+    },
+    {
+      "name": "Aditya Birla Management Corporation",
+      "domain": "adityabirla.com",
+      "file": "aditya-birla-management-corporation.webp"
+    },
+    {
+      "name": "Amlak (Nebras Al Baraka Ent.)",
+      "domain": "amlaknebrasalbarakaent.com",
+      "file": "amlak.webp"
+    },
+    {
+      "name": "Arcadis",
+      "domain": "arcadis.com",
+      "file": "arcadis.webp"
+    }
+  ],
+  "startup": [
+    {
+      "name": "Anugraha Exceed Private Limited",
+      "domain": "anugrahaexceedprivatelimited.com",
+      "file": "anugraha-exceed-private-limited.webp"
+    },
+    {
+      "name": "AppLogic Networks",
+      "domain": "applogicnetworks.com",
+      "file": "applogic-networks.webp"
+    },
+    {
+      "name": "Carnet LLC",
+      "domain": "carnetllc.com",
+      "file": "carnet-llc.webp"
+    },
+    {
+      "name": "Devomation AI",
+      "domain": "devomationai.com",
+      "file": "devomation-ai.webp"
+    }
+  ],
+  "others": [
+    {
+      "name": "Acko",
+      "domain": "acko.com",
+      "file": "acko.webp"
+    },
+    {
+      "name": "ACT FIBERNET",
+      "domain": "actcorp.in",
+      "file": "act-fibernet.webp"
+    },
+    {
+      "name": "Align Technology",
+      "domain": "aligntechnology.com",
+      "file": "align-technology.webp"
+    },
+    {
+      "name": "Aptos India",
+      "domain": "aptos.com",
+      "file": "aptos-india.webp"
+    }
+  ]
+}

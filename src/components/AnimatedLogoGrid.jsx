@@ -93,9 +93,9 @@ const AnimatedLogoGrid = ({
   const gridCols =
     n >= 5
       ? "grid-cols-3 sm:grid-cols-5"
-      : n >= 3
+      : n === 3
         ? "grid-cols-3 sm:grid-cols-3"
-        : n === 2
+        : n === 4 || n === 2
           ? "grid-cols-2 sm:grid-cols-2"
           : "grid-cols-1 sm:grid-cols-1";
 

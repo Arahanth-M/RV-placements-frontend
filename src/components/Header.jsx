@@ -99,6 +99,11 @@ function buildStudentCornerLinks(base, isGeneral) {
         path: pathUnderBase(base, "/drive-calendar"),
         icon: FaCalendarCheck,
       },
+      {
+        label: "Take online test",
+        path: pathUnderBase(base, "/online-tests"),
+        icon: FaClipboardList,
+      },
       { label: "PrepPath", path: pathUnderBase(base, "/prep-path"), icon: FaMapMarkedAlt },
       { label: "Pricing", path: pathUnderBase(base, "/pricing"), icon: FaLock },
       { label: "Resources", path: pathUnderBase(base, "/resources"), icon: FaBook },

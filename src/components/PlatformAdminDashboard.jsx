@@ -23,8 +23,10 @@ import PlatformAddCompanyPanel from "./platform/PlatformAddCompanyPanel.jsx";
 import PlatformQuestionReportsPanel from "./platform/PlatformQuestionReportsPanel.jsx";
 import TestEmailPanel from "./TestEmailPanel.jsx";
 import ManageLoginDomainsPanel from "./ManageLoginDomainsPanel.jsx";
+import PlatformOnlineTestsPanel from "./platform/onlineTests/PlatformOnlineTestsPanel.jsx";
 
 const TAB_KEYS = new Set([
+  "online-tests",
   "stats",
   "visitors",
   "submissions",
@@ -239,6 +241,14 @@ export default function PlatformAdminDashboard() {
         ctaColor: "text-lime-600",
       },
       {
+        key: "online-tests",
+        title: "Online tests",
+        description: "Schedule MCQ hiring tests for an institution, rank and shortlist candidates.",
+        cta: "Manage tests",
+        accent: "border-l-blue-500",
+        ctaColor: "text-blue-600",
+      },
+      {
         key: "keys",
         title: "Research API keys",
         description: "Replace Groq and Tavily keys when a token is used up.",
@@ -426,6 +436,8 @@ export default function PlatformAdminDashboard() {
         {!loading && !error && activeTab === "add-company" ? (
           <PlatformAddCompanyPanel />
         ) : null}
+
+        {!loading && !error && activeTab === "online-tests" ? <PlatformOnlineTestsPanel /> : null}
 
         {!loading && !error && activeTab === "keys" ? <PlatformRuntimeSecretsPanel /> : null}
 

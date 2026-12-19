@@ -10,6 +10,12 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      // Company logos stay separate /assets/ files (cached for a year by nginx) instead of
+      // being base64-inlined into the JS bundle; other assets keep Vite's default 4 KB rule.
+      assetsInlineLimit: (filePath) =>
+        filePath.replace(/\\/g, '/').includes('/assets/company-logos/') ? false : undefined,
+    },
     optimizeDeps: {
       // Force proper resolution of ESM packages that use re-exports (avoids "default cannot be resolved by star export")
       include: ['react-icons/fa', 'react-icons'],
