@@ -94,7 +94,7 @@ export default function McqPracticeCard({ question, displayNumber, testIdIndex =
         <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border border-indigo-300 bg-indigo-100 text-xs font-bold text-indigo-700 sm:text-sm dark:border-indigo-500/50 dark:bg-indigo-900/50 dark:text-indigo-200">
           {displayNumber}
         </span>
-        <p className="min-w-0 text-sm font-medium leading-relaxed text-theme-primary sm:text-lg sm:leading-snug">
+        <p className="min-w-0 whitespace-pre-wrap break-words text-sm font-medium leading-relaxed text-theme-primary sm:text-lg sm:leading-snug">
           {question?.question}
         </p>
       </div>
