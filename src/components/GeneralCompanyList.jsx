@@ -574,7 +574,7 @@ export default function GeneralCompanyList() {
                         onClick={() => openCategory(category.id)}
                         className="company-card flex h-full min-h-0 w-full min-w-0 flex-col rounded-xl border-2 border-theme bg-theme-card p-4 text-left shadow-lg transition-[box-shadow,border-color] duration-300 hover:border-theme-accent hover:shadow-2xl sm:p-6 lg:p-8"
                       >
-                        <div className="flex h-full min-h-0 min-w-0 flex-col">
+                        <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
                           <div className="mb-2 flex-shrink-0 sm:mb-3">
                             <h3 className="text-base font-bold leading-snug text-theme-primary sm:text-xl md:text-2xl">
                               {category.label}

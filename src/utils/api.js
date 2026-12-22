@@ -932,6 +932,13 @@ export const driveCalendarAPI = {
     }),
 };
 
+/** Public job listings (no login). Listings come from our synced copy, never live from Adzuna. */
+export const jobsAPI = {
+  list: (params = {}) => API.get("/api/jobs", { params }),
+  filters: () => API.get("/api/jobs/filters"),
+  recordClick: (jobId) => API.post(`/api/jobs/${encodeURIComponent(jobId)}/click`),
+};
+
 const onlineTestPath = (testId, suffix = "") =>
   `/api/online-tests/${encodeURIComponent(testId)}${suffix}`;
 

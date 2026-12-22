@@ -101,7 +101,7 @@ const AnimatedLogoGrid = ({
 
   return (
     <div
-      className={`grid ${gridCols} w-full min-w-0 items-center justify-center justify-items-center gap-2 p-2 sm:gap-2 sm:p-2 min-h-[152px] sm:min-h-[80px] overflow-hidden place-content-center`}
+      className={`grid ${gridCols} mx-auto w-fit max-w-full min-w-0 items-center justify-center justify-items-center gap-2 p-2 sm:gap-2 sm:p-2 min-h-[152px] sm:min-h-[80px] overflow-hidden place-content-center`}
     >
       {displayedCompanies.map((company, index) => (
         <div key={index} className="relative h-16 w-16 shrink-0 sm:h-20 sm:w-20">

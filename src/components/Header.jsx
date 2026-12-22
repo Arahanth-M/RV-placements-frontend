@@ -432,6 +432,8 @@ const Header = () => {
     : studentCornerLinksBase;
 
   const isStudentCornerActive = studentCornerLinks.some((l) => isPathActive(l.path));
+  const jobsPath = appPath("/jobs");
+  const isJobsActive = location.pathname === jobsPath;
   const isSpcUser = !isGeneral && user?.role === "spc";
   const showPlatformAdmin = isGeneral && (isSuperAdmin || isPlatformAdminUser(user));
   const showAdmin = (!isGeneral && isAdmin) || showPlatformAdmin;
@@ -853,6 +855,17 @@ const Header = () => {
               )}
             </div>
 
+            {isGeneral && (
+              <Link
+                to={jobsPath}
+                className={`${headerNavChipBase} ${isJobsActive ? headerChipActive : headerChipIdle}`}
+              >
+                <FaBriefcase className={`h-4 w-4 shrink-0 ${isJobsActive ? "text-white" : ""}`} />
+                <span className="hidden lg:inline">Apply for Jobs</span>
+                <span className="lg:hidden">Jobs</span>
+              </Link>
+            )}
+
             {isSpcUser && (
               <div className="relative shrink-0" ref={spcMenuRef}>
                 <button
@@ -1051,6 +1064,19 @@ const Header = () => {
                 );
               })}
             </div>
+          )}
+
+          {isGeneral && (
+            <Link
+              to={jobsPath}
+              onClick={() => setMobileNavOpen(false)}
+              className={`${mobileNavLinkClass} ${
+                isJobsActive ? "bg-theme-accent/15 text-theme-accent border-theme-accent/20" : ""
+              }`}
+            >
+              <FaBriefcase className="h-4 w-4 shrink-0 opacity-80" />
+              Apply for Jobs
+            </Link>
           )}
 
           {isSpcUser && (

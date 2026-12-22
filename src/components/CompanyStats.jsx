@@ -2191,7 +2191,7 @@ function CompanyStats() {
               onClick={() => openPlacementTierList(tile.tier)}
               className="company-card flex h-full min-h-0 w-full min-w-0 flex-col rounded-xl shadow-lg p-4 sm:p-6 lg:p-8 transition-[box-shadow,border-color] duration-300 border-2 bg-theme-card border-theme hover:border-theme-accent hover:shadow-2xl text-left"
             >
-              <div className="flex h-full min-h-0 min-w-0 flex-col">
+              <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
                 <div className="mb-2 flex-shrink-0 sm:mb-3">
                   <h3 className="text-base font-bold leading-snug text-theme-primary sm:text-xl md:text-2xl">
                     {tile.title}

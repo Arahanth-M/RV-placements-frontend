@@ -45,6 +45,7 @@ import BehavioralCoachPage from "./components/BehavioralCoachPage";
 import PeerSessionsPage from "./components/PeerSessionsPage";
 import PracticeChallengesPage from "./components/PracticeChallengesPage";
 import DriveCalendarPage from "./components/DriveCalendarPage";
+import JobsPage from "./components/JobsPage";
 import OnlineTestsPage from "./components/onlineTest/OnlineTestsPage";
 import OnlineTestPage from "./components/onlineTest/OnlineTestPage";
 import Feedback from "./components/Feedback";
@@ -548,6 +549,8 @@ function GeneralRoutes() {
     <Route path={GENERAL_BASE} element={<GeneralAccessGate />}>
       <Route element={<GeneralAppShell />}>
         <Route index element={<PlatformLanding embedded />} />
+        {/* Public on purpose: Adzuna's free terms forbid listings behind login or paywall. */}
+        <Route path="jobs" element={<JobsPage />} />
         <Route path="pricing" element={
             <ProtectedRoute>
               <GeneralPricingPage />

@@ -54,7 +54,7 @@ export function CategoryTileShimmer({ className = "" }) {
       className={`company-card flex h-full min-h-0 w-full min-w-0 flex-col rounded-xl shadow-lg p-4 sm:p-6 lg:p-8 border-2 bg-theme-card border-theme pointer-events-none ${className}`.trim()}
       aria-hidden="true"
     >
-      <div className="flex h-full min-h-0 min-w-0 flex-col">
+      <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
         <div className="h-6 sm:h-7 md:h-8 w-3/4 max-w-[14rem] stats-shimmer rounded-lg mb-2 sm:mb-3 flex-shrink-0" />
         <div className="flex flex-1 items-center justify-center mb-3 min-h-[156px] sm:mb-4 sm:min-h-[120px] md:min-h-[140px]">
           <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-[200px]">
