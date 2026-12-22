@@ -12,6 +12,7 @@ import {
   formatUpdatedAgo,
 } from "../utils/jobFormat";
 import ThemedSelect from "./ThemedSelect";
+import JobsPromoPopups from "./JobsPromoPopups.jsx";
 import {
   PageHeroFontStyles,
   PageHeroHeader,
@@ -361,6 +362,7 @@ export default function JobsPage() {
   return (
     <div className={pageShellOuterClassCompact}>
       <PageHeroFontStyles />
+      <JobsPromoPopups />
       <div className={pageShellInnerClass}>
         <PageHeroHeader subtitle="Current openings across India, refreshed every few hours. Pick a job and apply directly on the listing.">
           Apply for <span className="italic text-theme-accent">jobs</span>

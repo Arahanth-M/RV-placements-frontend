@@ -14,6 +14,9 @@ vi.mock("../../utils/api", () => ({
     filters: vi.fn(),
     recordClick: vi.fn(),
   },
+  billingAPI: {
+    getAccess: vi.fn(() => Promise.resolve({ data: { entitlements: [], summary: {} } })),
+  },
 }));
 
 vi.mock("../../utils/AuthContext", () => ({
