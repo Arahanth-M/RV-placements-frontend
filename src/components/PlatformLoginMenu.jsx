@@ -30,7 +30,7 @@ export function SignInPanel({ onCollege, onGeneral }) {
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-theme-accent text-white shadow-lg shadow-indigo-500/25">
         <FaGraduationCap className="h-7 w-7" aria-hidden />
       </div>
-      <h2 className="mt-3 text-2xl font-bold tracking-tight text-theme-primary">Welcome back</h2>
+      <h2 className="mt-3 text-2xl font-bold tracking-tight text-theme-primary">Sign in to the platform</h2>
       <p className="mt-1 text-sm text-theme-secondary">Choose how you want to sign in</p>
 
       <button
@@ -42,7 +42,7 @@ export function SignInPanel({ onCollege, onGeneral }) {
           <GoogleMark />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold leading-tight">Campus dashboard</span>
+          <span className="block text-sm font-semibold leading-tight">Sign in to your Campus Dashboard</span>
           <span className="mt-0.5 block text-xs font-normal text-white/80">
             Use your college email
           </span>
@@ -65,7 +65,7 @@ export function SignInPanel({ onCollege, onGeneral }) {
           <GoogleMark />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold leading-tight">General dashboard</span>
+          <span className="block text-sm font-semibold leading-tight">Sign in to the General Dashboard</span>
           <span className="mt-0.5 block text-xs font-normal text-theme-secondary">
             Use your personal email
           </span>
