@@ -111,20 +111,20 @@ export default function JobsPromoPopups() {
       onClick={dismiss}
     >
       <div
-        className="relative flex w-full max-w-lg flex-col gap-5 rounded-2xl border border-theme-accent bg-theme-card p-6 shadow-2xl sm:p-8"
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-theme-accent bg-theme-card p-5 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:gap-5 sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={dismiss}
           aria-label="Close"
-          className="absolute right-3 top-3 rounded-full p-2 text-theme-secondary transition-colors hover:bg-theme-hero hover:text-theme-primary"
+          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-theme-secondary transition-colors hover:bg-theme-hero hover:text-theme-primary"
         >
           <FaTimes className="h-4 w-4" aria-hidden />
         </button>
 
-        <div className="flex items-start gap-3 pr-8">
-          <div className="h-14 w-24 shrink-0 rounded-lg border border-theme bg-white/95 p-2 shadow-sm">
+        <div className="flex flex-col items-start gap-3 pr-10 sm:flex-row">
+          <div className="h-12 w-20 shrink-0 rounded-lg border border-theme bg-white/95 p-2 shadow-sm sm:h-14 sm:w-24">
             <BrandLogo />
           </div>
           <div className="min-w-0">
@@ -142,12 +142,12 @@ export default function JobsPromoPopups() {
         <div className="flex flex-col gap-3 border-t border-theme pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-theme-primary">
             <span className="text-sm text-theme-secondary">At just </span>
-            <span className="text-3xl font-bold text-theme-accent">{promo.price}</span>
+            <span className="text-2xl font-bold text-theme-accent sm:text-3xl">{promo.price}</span>
           </p>
           <button
             type="button"
             onClick={goToPricing}
-            className="rounded-xl bg-theme-accent px-6 py-3 text-center text-base font-semibold text-white shadow-lg transition-colors hover:opacity-95"
+            className="w-full rounded-xl bg-theme-accent px-6 py-3 text-center text-base font-semibold text-white shadow-lg transition-colors hover:opacity-95 sm:w-auto"
           >
             View pricing
           </button>
