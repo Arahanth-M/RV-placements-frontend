@@ -105,8 +105,20 @@ describe("generalCompanyPrepSummary", () => {
     expect(summary.updatedLine).toMatch(/Last updated March 2026/);
     expect(summary.countsLine).toMatch(/2 OA questions/);
     expect(summary.countsLine).toMatch(/1 interview question/);
-    expect(summary.countsLine).toMatch(/0 interview experiences/);
+    expect(summary.countsLine).toBe("2 OA questions · 1 interview question");
     expect(summary.roleCoverage).toEqual([]);
+  });
+
+  it("drops roles with no content and shows real counts only", () => {
+    const summary = buildGeneralCompanyPrepSummary({
+      platformPrepCoverage: { oa: 7, interview: 0, experiences: 0 },
+      platformPrepCoverageByRole: [
+        { key: "sde", label: "SDE", oa: 7, interview: 0, experiences: 0 },
+        { key: "", label: "General", oa: 0, interview: 0, experiences: 0 },
+      ],
+    });
+    expect(summary.countsLineCard).toBe("7 OA");
+    expect(summary.roleCoverage.map((row) => [row.label, row.line])).toEqual([["SDE", "7 OA"]]);
   });
 
   it("builds a compact coverage line for each role", () => {

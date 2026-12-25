@@ -9,6 +9,7 @@ import {
   markOAuthInProgress,
   clearOAuthInProgress,
   isAbandonedOAuthReturn,
+  isSuccessfulOAuthReturn,
   LOGIN_INTENT_PLATFORM_ADMIN,
 } from './loginIntent.js';
 
@@ -193,6 +194,13 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
+      // A fresh Google return starts a new 7-hour session. Any older timestamp belongs to
+      // the previous session; treating it as expired would revoke the JWT just issued.
+      const freshOAuthReturn = isSuccessfulOAuthReturn();
+      if (freshOAuthReturn) {
+        clearLoginTimestamp();
+      }
+
       // First check if session has expired — also revoke JWT so refresh cannot revive it.
       if (isSessionExpired() && localStorage.getItem(LOGIN_TIMESTAMP_KEY)) {
         console.log('Session expired. Clearing user data.');
@@ -252,6 +260,7 @@ export const AuthProvider = ({ children }) => {
   const login = (isAdmin = false, options = {}) => {
     // User is intentionally signing in — allow the next session to stick.
     clearForceLoggedOut();
+    clearLoginTimestamp();
     persistLoginIntent(options?.intent);
     const intent = String(options?.intent || "").trim();
     const params = new URLSearchParams();
@@ -283,6 +292,7 @@ export const AuthProvider = ({ children }) => {
 
   const signup = () => {
     clearForceLoggedOut();
+    clearLoginTimestamp();
     // ✅ Use signup endpoint that forces account selection
     const authUrl = `${BASE_URL}/api/auth/google/signup`;
     

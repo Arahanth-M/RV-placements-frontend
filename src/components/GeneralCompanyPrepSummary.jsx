@@ -1,10 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buildGeneralCompanyPrepSummary } from "../utils/generalCompanyPrepSummary.js";
-import {
-  applyCardDisplayPrepBoost,
-  formatPlatformPrepCoverage,
-} from "../utils/platformPrepCoverage.js";
 
 /** Keep grid cards the same height: show this many roles, then “+N more”. */
 export const COMPANY_CARD_VISIBLE_ROLES = 5;
@@ -113,50 +109,16 @@ export default function GeneralCompanyPrepSummary({
   company,
   variant = "detail",
   className = "",
-  /** Card UI only: fill zero OA / interview / experience counts with 5–10. */
-  boostZeroPrepCounts = false,
   /** Card UI: open full details when “+N more roles” is clicked. */
   onMoreRolesClick,
 }) {
   const {
     rolesLine,
     countsLine,
-    countsLineCard,
-    roleCoverage,
-    oa,
-    interview,
-    experiences,
+    countsLineCard: cardCountsLine,
+    roleCoverage: cardRoleCoverage,
   } = buildGeneralCompanyPrepSummary(company);
   const compact = variant === "card";
-  const companySeed = String(company?._id || company?.id || company?.name || "company");
-  const shouldBoost = compact && boostZeroPrepCounts;
-
-  const cardRoleCoverage =
-    shouldBoost && roleCoverage.length > 0
-      ? roleCoverage.map((row) => {
-          const boosted = applyCardDisplayPrepBoost(
-            {
-              oa: row.oa,
-              interview: row.interview,
-              experiences: row.experiences,
-            },
-            { companySeed, roleKey: row.key || row.label }
-          );
-          return {
-            ...row,
-            line: formatPlatformPrepCoverage(boosted).line,
-          };
-        })
-      : roleCoverage;
-
-  const cardCountsLine = shouldBoost
-    ? formatPlatformPrepCoverage(
-        applyCardDisplayPrepBoost(
-          { oa, interview, experiences },
-          { companySeed, roleKey: "all" }
-        )
-      ).line
-    : countsLineCard;
 
   if (compact) {
     if (cardRoleCoverage.length > 0) {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
+  FaArrowRight,
   FaBook,
   FaBuilding,
   FaCalendarAlt,
@@ -20,6 +21,7 @@ import {
 import { GENERAL_BASE } from "../constants/tenant.js";
 import { normalizeCompanyNameKey } from "../utils/companyLogoDomains";
 import { companyAPI } from "../utils/api";
+import { PEER_SESSIONS_ENABLED, RESUME_BUILDER_ENABLED } from "../utils/constants";
 import { useAuth } from "../utils/AuthContext";
 import { useTheme } from "../utils/ThemeContext";
 import { canAccessRvceTenant, getAppHomePathForUser, isPlatformAdminUser } from "../utils/collegeScope.js";
@@ -197,56 +199,78 @@ const SOLUTIONS = [
     icon: FaBuilding,
     title: "Company insights",
     text: "Roles, process, and what each company looks for,so prep starts with context, not guesswork.",
+    path: `${GENERAL_BASE}/category`,
+    cta: "Explore companies",
   },
   {
     icon: FaRobot,
     title: "AI interviews by company & role",
     text: "Practice the exact kind of round you’ll face, with feedback you can act on before the real day.",
+    path: `${GENERAL_BASE}/interviews`,
+    cta: "Start a mock interview",
   },
   {
     icon: FaMapMarkedAlt,
     title: "PrepPath",
     text: "A guided plan toward your target roles which has what to learn, what to revise, and what to skip.",
+    path: `${GENERAL_BASE}/prep-path`,
+    cta: "Build my PrepPath",
   },
   {
     icon: FaBook,
     title: "Curated resources & must-dos",
     text: "Handpicked links and must-do topics instead of drowning in endless playlists and PDFs.",
+    path: `${GENERAL_BASE}/resources`,
+    cta: "Open resources",
   },
   {
     icon: FaCode,
     title: "Coding Qs & interview experiences",
     text: "Real questions and stories from people who already sat through the same process.",
+    path: `${GENERAL_BASE}/category`,
+    cta: "Read experiences",
   },
   {
     icon: FaTrophy,
     title: "Daily & weekly challenges",
     text: "Short practice bursts that show where you stand among peers.",
+    path: `${GENERAL_BASE}/challenges`,
+    cta: "Take a challenge",
   },
   {
     icon: FaUserFriends,
     title: "Peer mock pairing",
     text: "Book a 30‑minute mock with another student and practice like it’s the real interview.",
+    path: PEER_SESSIONS_ENABLED ? `${GENERAL_BASE}/peer-sessions` : "",
+    cta: "Book a peer mock",
   },
   {
     icon: FaComments,
     title: "Behavioral answer coach",
     text: "STAR-format practice for HR rounds. Clearer stories, stronger delivery, less blanking out.",
+    path: `${GENERAL_BASE}/behavioral-coach`,
+    cta: "Practise HR answers",
   },
   {
     icon: FaFileAlt,
     title: "Resume builder + ATS",
     text: "Live preview and ATS checks so your resume is placement-ready before you hit apply.",
+    path: RESUME_BUILDER_ENABLED ? `${GENERAL_BASE}/resume-builder` : "",
+    cta: "Build my resume",
   },
   {
     icon: FaCalendarAlt,
     title: "Drive calendar & reminders",
     text: "Upcoming visits, deadlines, and eligibility checklists,so nothing important slips by.",
+    path: `${GENERAL_BASE}/drive-calendar`,
+    cta: "View drive calendar",
   },
   {
     icon: FaChartLine,
     title: "Performance overview",
     text: "See strengths, gaps, and progress across mocks and practice and know what to fix next.",
+    path: `${GENERAL_BASE}/interviews?tab=analytics`,
+    cta: "See my performance",
   },
 ];
 
@@ -887,6 +911,25 @@ export default function PlatformLanding({ embedded = false }) {
       <main className="flex-1">
         <LandingHero user={user} embedded={embedded} />
 
+        {/* ── STATS ── */}
+        <section
+          id="stats"
+          className="bg-theme-card border-y border-theme py-8 sm:py-10 px-4 scroll-mt-24"
+        >
+          <div className="max-w-7xl mx-auto">
+            <SectionIntro
+              title="Platform"
+              titleAccent="Stats"
+              id="landing-stats-heading"
+            />
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+              {stats.map((s) => (
+                <StatPill key={s.label} {...s} />
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* ── CHALLENGES ── */}
         <section
           id="challenges"
@@ -932,9 +975,18 @@ export default function PlatformLanding({ embedded = false }) {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
               {SOLUTIONS.map((feature, idx) => {
                 const Icon = feature.icon;
+                const cardClass =
+                  "relative flex h-full flex-col overflow-hidden rounded-3xl border border-theme bg-theme-card text-left";
+                const CardTag = feature.path ? Link : "div";
+                const cardProps = feature.path
+                  ? {
+                      to: feature.path,
+                      className: `group ${cardClass} transition duration-200 hover:-translate-y-0.5 hover:border-theme-accent hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]`,
+                    }
+                  : { className: cardClass };
                 return (
                   <RevealCard key={feature.title} delay={idx * 55}>
-                    <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-theme bg-theme-card text-left">
+                    <CardTag {...cardProps}>
                       <div
                         className="h-1 w-full"
                         style={{
@@ -954,30 +1006,20 @@ export default function PlatformLanding({ embedded = false }) {
                         <p className="flex-1 text-base leading-relaxed text-theme-secondary sm:text-lg">
                           {feature.text}
                         </p>
+                        {feature.path ? (
+                          <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-theme-accent">
+                            {feature.cta}
+                            <FaArrowRight
+                              className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-1"
+                              aria-hidden
+                            />
+                          </span>
+                        ) : null}
                       </div>
-                    </div>
+                    </CardTag>
                   </RevealCard>
                 );
               })}
-            </div>
-          </div>
-        </section>
-
-        {/* ── STATS ── */}
-        <section
-          id="stats"
-          className="bg-theme-card border-y border-theme py-8 sm:py-10 px-4 scroll-mt-24"
-        >
-          <div className="max-w-7xl mx-auto">
-            <SectionIntro
-              title="Platform"
-              titleAccent="Stats"
-              id="landing-stats-heading"
-            />
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-              {stats.map((s) => (
-                <StatPill key={s.label} {...s} />
-              ))}
             </div>
           </div>
         </section>

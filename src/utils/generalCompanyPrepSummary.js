@@ -1,5 +1,5 @@
 import { formatExperienceMonth } from "./parseExperienceStoredEntry.js";
-import { formatPlatformPrepCoverage } from "./platformPrepCoverage.js";
+import { formatPlatformPrepCoverage, joinNonZeroCounts } from "./platformPrepCoverage.js";
 
 /** Dedupe prep-role catalog rows by key (keeps first label). */
 export function uniquePrepRoleCatalog(prepRoles = []) {
@@ -139,7 +139,11 @@ export function buildGeneralCompanyPrepSummary(company = {}) {
   return {
     rolesLine,
     updatedLine: updated ? `Last updated ${updated}` : "Last updated —",
-    countsLine: `${oa} ${oaLabel} · ${interview} ${iqLabel} · ${experiences} ${exprLabel}`,
+    countsLine: joinNonZeroCounts([
+      [oa, oaLabel],
+      [interview, iqLabel],
+      [experiences, exprLabel],
+    ]),
     oa,
     interview,
     experiences,
@@ -163,6 +167,7 @@ function roleCoverageFromCompany(company = {}) {
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
     const coverage = formatPlatformPrepCoverage(row);
+    if (coverage.oa + coverage.interview + coverage.experiences <= 0) continue;
     rows.push({
       key,
       label,

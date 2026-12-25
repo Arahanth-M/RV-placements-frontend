@@ -5,6 +5,7 @@ import {
   clearOAuthInProgress,
   consumeLoginRedirectPath,
   isAbandonedOAuthReturn,
+  isSuccessfulOAuthReturn,
   markOAuthInProgress,
   persistLoginRedirectPath,
   readLoginRedirectPath,
@@ -85,5 +86,16 @@ describe("abandoned OAuth return", () => {
     window.location.pathname = "/rvce/auth/callback";
     window.location.search = "?login=success";
     expect(isAbandonedOAuthReturn()).toBe(false);
+  });
+
+  it("detects a successful auth callback only", () => {
+    window.location.pathname = "/auth/callback";
+    window.location.search = "?login=success";
+    expect(isSuccessfulOAuthReturn()).toBe(true);
+    window.location.search = "?login=failed&reason=closed";
+    expect(isSuccessfulOAuthReturn()).toBe(false);
+    window.location.pathname = "/general/pricing";
+    window.location.search = "?login=success";
+    expect(isSuccessfulOAuthReturn()).toBe(false);
   });
 });

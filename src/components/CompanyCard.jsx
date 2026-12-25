@@ -82,8 +82,6 @@ function CompanyCard({
   placementCluster,
   isTeaser = false,
   detailLocked = false,
-  /** /general cards: fill zero prep counts on the card (not the first category card). */
-  boostZeroPrepCounts = false,
   /** Scroll target when arriving from a PrepPath plan for this company. */
   highlighted = false,
 }) {
@@ -511,7 +509,6 @@ function CompanyCard({
           company={company}
           variant="card"
           className="mb-4 w-full min-w-0"
-          boostZeroPrepCounts={boostZeroPrepCounts}
           onMoreRolesClick={handleViewDetailsClick}
         />
       ) : null}

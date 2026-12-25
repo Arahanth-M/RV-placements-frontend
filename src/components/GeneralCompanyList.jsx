@@ -16,7 +16,6 @@ import {
 } from "./PageBackNav.jsx";
 import { companyAPI, billingAPI } from "../utils/api";
 import { useAuth } from "../utils/AuthContext";
-import { isPlatformAdminUser } from "../utils/collegeScope.js";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import {
   GENERAL_COMPANY_CATEGORIES,
@@ -99,7 +98,6 @@ export default function GeneralCompanyList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { base, homePath } = useTenantShell();
   const { user } = useAuth();
-  const isPlatformAdmin = isPlatformAdminUser(user);
   const [companies, setCompanies] = useState(() => readGeneralCompanyList() || []);
   const [fetchDone, setFetchDone] = useState(() => Boolean(readGeneralCompanyList()));
   const [categoryCounts, setCategoryCounts] = useState(() =>
@@ -294,9 +292,6 @@ export default function GeneralCompanyList() {
   const categoryCompanies = selectedCategory
     ? groupedCompanies[selectedCategory] || []
     : companies;
-  const firstCategoryCompanyId = selectedCategory
-    ? categoryCompanies[0]?._id
-    : "";
 
   const filteredCompanies = useMemo(() => {
     const q = String(search || "").trim().toLowerCase();
@@ -431,9 +426,6 @@ export default function GeneralCompanyList() {
         ) : pageSlice.length > 0 ? (
           pageSlice.map((company) => {
             const cardCategory = resolveCardCategory(company._id);
-            const firstInCategoryId = selectedCategory
-              ? firstCategoryCompanyId
-              : (groupedCompanies[cardCategory] || [])[0]?._id;
             return (
               <div key={company._id} className="flex h-full min-h-min flex-col gap-1.5">
                 {hubSearchActive && categoryLabelById[cardCategory] ? (
@@ -448,10 +440,6 @@ export default function GeneralCompanyList() {
                     helpfulStatus={helpfulStatusByCompanyId[company._id]}
                     isAdmin={false}
                     hidePlacementGotInCounts
-                    boostZeroPrepCounts={
-                      !isPlatformAdmin &&
-                      String(company._id) !== String(firstInCategoryId || "")
-                    }
                     isTeaser={
                       String(teaserCompanyIds[cardCategory] || "") === String(company._id)
                     }

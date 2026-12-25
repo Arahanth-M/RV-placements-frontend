@@ -90,6 +90,14 @@ export function isOAuthInProgress() {
   return sessionStorage.getItem(OAUTH_IN_PROGRESS_KEY) === "1";
 }
 
+/** True on the auth callback page right after Google sign-in succeeded. */
+export function isSuccessfulOAuthReturn() {
+  if (typeof window === "undefined") return false;
+  if (!String(window.location.pathname || "").includes("/auth/callback")) return false;
+  const params = new URLSearchParams(window.location.search || "");
+  return params.get("login") === "success" || params.get("signup") === "success";
+}
+
 /** True when OAuth started but this load is not a successful auth callback. */
 export function isAbandonedOAuthReturn() {
   if (!isOAuthInProgress()) return false;
