@@ -285,7 +285,7 @@ export default function MockTestPage() {
     <div className={`min-h-screen ${pageShellOuterClassCompact}`}>
       <div className={pageShellInnerClass}>
         <PageBackNavRow>
-          <PageBackButton onClick={() => navigate(appPath("/online-tests"))} label="All online tests" />
+          <PageBackButton onClick={() => navigate(appPath("/online-tests?mocks=open"))} label="All online tests" />
         </PageBackNavRow>
 
         {loading ? <div className="mx-auto h-64 max-w-2xl shimmer-box rounded-2xl" aria-busy="true" /> : null}

@@ -11,15 +11,6 @@ export const pageShellOuterClassCompact =
 /** Content column — matches Events.jsx inner wrapper. */
 export const pageShellInnerClass = "max-w-7xl mx-auto";
 
-const PAGE_HERO_LABEL_STYLE = {
-  fontSize: "13px",
-  fontWeight: 600,
-  letterSpacing: "0.13em",
-  textTransform: "uppercase",
-  color: "#6366F1",
-  marginBottom: "0.5rem",
-};
-
 const PAGE_HERO_TITLE_STYLE = {
   fontFamily: "'DM Serif Display', Georgia, serif",
   fontSize: "clamp(1.85rem, 4.2vw, 2.85rem)",
@@ -40,11 +31,10 @@ export function PageHeroFontStyles() {
   return null;
 }
 
-/** Shared "Placement prep" hero block — compact spacing and title size. */
+/** Shared page hero block — compact spacing and title size. */
 export function PageHeroHeader({ children, subtitle, subtitleClassName = "", subtitleMaxWidth = "620px" }) {
   return (
-    <div className="-mt-2 sm:-mt-3 mb-6 sm:mb-8 text-center">
-      <p style={PAGE_HERO_LABEL_STYLE}>Placement prep</p>
+    <div className="mb-6 sm:mb-8 text-center">
       <h1 className="text-theme-primary" style={PAGE_HERO_TITLE_STYLE}>
         {children}
       </h1>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FaSpinner, FaTrash } from "react-icons/fa";
 import { useAuth } from "../utils/AuthContext";
 import { interviewAPI } from "../utils/api";
+import { clampInterviewQuestionCountForRound } from "../utils/interviewRoundLimits";
 import InterviewAnalytics from "./InterviewAnalytics";
 import InterviewSlotsPage from "./InterviewSlotsPage";
 import { TOUR_PREPARE_EVENT } from "../utils/productTourEvents";
@@ -50,6 +51,40 @@ const getRoundQuestionEntries = (session) => {
       };
     })
     .filter((roundEntry) => roundEntry.items.length > 0);
+};
+
+/** Where "Continue interview" picks up; mirrors the backend interview-status numbering. */
+const getResumePoint = (session) => {
+  const rounds = Array.isArray(session?.rounds) ? session.rounds : [];
+  const plan = Array.isArray(session?.roundsPlan) ? session.roundsPlan : [];
+  const totalRounds = Number(session?.totalRounds) || rounds.length || plan.length;
+  let roundNumber = Math.max(1, Number(session?.currentRound) || 1);
+  if (totalRounds) roundNumber = Math.min(roundNumber, totalRounds);
+  let questionNumber = Math.max(0, Number(session?.currentQuestionIndex) || 0) + 1;
+
+  let finishedRound = 0;
+  if (session?.roundStatus === "COMPLETED") {
+    if (!totalRounds || roundNumber >= totalRounds) return null;
+    finishedRound = roundNumber;
+    roundNumber += 1;
+    questionNumber = 1;
+  }
+
+  const round = rounds[roundNumber - 1];
+  const roundType =
+    toSafeString(round?.type) || toSafeString(plan[roundNumber - 1]).split(" — ")[0];
+  const totalQuestions = round
+    ? Math.max(
+        questionNumber,
+        clampInterviewQuestionCountForRound(
+          round.type,
+          round.questionCount,
+          Array.isArray(round.questions) ? round.questions.length : 0
+        )
+      )
+    : 0;
+
+  return { roundNumber, totalRounds, roundType, questionNumber, totalQuestions, finishedRound };
 };
 
 /** Completed mock interviews per page (server-side pagination). */
@@ -566,6 +601,7 @@ function InterviewSessionCard({
     String(sessionData.contentScope || "").toLowerCase() === "platform" || isGeneral;
   const canContinue =
     isAbandoned && isPlatformMock && sessionData.canContinue === true;
+  const resumePoint = canContinue ? getResumePoint(sessionData) : null;
   const needsUpgrade =
     isAbandoned && isPlatformMock && sessionData.continueRequiresUpgrade === true;
 
@@ -624,6 +660,25 @@ function InterviewSessionCard({
               >
                 View pricing
               </button>
+            ) : null}
+            {resumePoint ? (
+              <p className="mt-2">
+                {resumePoint.finishedRound
+                  ? `You finished Round ${resumePoint.finishedRound}. `
+                  : ""}
+                You&apos;ll resume from{" "}
+                <strong className="text-theme-primary">
+                  Round {resumePoint.roundNumber}
+                  {resumePoint.totalRounds ? ` of ${resumePoint.totalRounds}` : ""}
+                  {resumePoint.roundType ? ` (${resumePoint.roundType})` : ""}
+                </strong>
+                ,{" "}
+                <strong className="text-theme-primary">
+                  Question {resumePoint.questionNumber}
+                  {resumePoint.totalQuestions ? ` of ${resumePoint.totalQuestions}` : ""}
+                </strong>
+                .
+              </p>
             ) : null}
             {canContinue ? (
               <button

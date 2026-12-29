@@ -74,8 +74,8 @@ function QuestionBanks({ banks }) {
         Until an editor is added, load them with{" "}
         <code>npm run online-tests:import-questions -- --file questions.json --bank &lt;tag&gt;</code> from the
         backend folder (add <code>--dry-run</code> to validate first). The script only inserts new questions.
-        The three practice mocks draw from <code>mock-cs-1</code>, <code>mock-cs-2</code>, and{" "}
-        <code>mock-cs-3</code>. Each of those banks needs at least 20 questions before students can start
+        The five practice mocks draw from <code>mock-cs-1</code> through <code>mock-cs-5</code>. Each of
+        those banks needs at least 40 questions before students can start
         that mock. Keep those questions distinct from hiring-test banks and company OA MCQs.
       </div>
       <div className="overflow-x-auto rounded-2xl border border-theme bg-theme-card">
@@ -392,8 +392,8 @@ export default function PlatformOnlineTestsPanel() {
       {!loading && section === "mocks" ? (
         <div className="space-y-4">
           <p className="text-sm text-theme-secondary">
-            These three practice mocks are fixed. Students see them in Student Corner once each bank has
-            20 questions. There is no create form and no shortlisting.
+            These five practice mocks are fixed. Students see them in Student Corner once each bank has
+            40 questions. There is no create form and no shortlisting.
           </p>
           <div className="overflow-x-auto rounded-2xl border border-theme bg-theme-card">
             <table className="min-w-full text-left text-sm">

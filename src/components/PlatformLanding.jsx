@@ -35,15 +35,6 @@ const MotionDiv = motion.div;
 const MotionP = motion.p;
 const MotionH1 = motion.h1;
 
-const PAGE_SECTION_LABEL_STYLE = {
-  fontSize: "13px",
-  fontWeight: 600,
-  letterSpacing: "0.13em",
-  textTransform: "uppercase",
-  color: "#6366F1",
-  marginBottom: "0.5rem",
-};
-
 const PAGE_SECTION_TITLE_STYLE = {
   fontFamily: "'DM Serif Display', Georgia, serif",
   fontSize: "clamp(1.85rem, 4.2vw, 2.85rem)",
@@ -274,11 +265,11 @@ const SOLUTIONS = [
   },
 ];
 
-const FALLBACK_STATS = [
-  { value: 35, suffix: "k+", label: "Platform visits", duration: 1600 },
-  { value: 1400, suffix: "+", label: "Registered users", duration: 1600 },
+const PLATFORM_STATS = [
+  { value: 40, suffix: "k+", label: "Platform visits per month", duration: 1600 },
+  { value: 1500, suffix: "+", label: "Registered users", duration: 1600 },
   { value: 150, suffix: "+", label: "Avg. daily active users", duration: 1400 },
-  { value: 200, suffix: "+", label: "Companies listed", duration: 1600 },
+  { value: 350, suffix: "+", label: "Companies listed", duration: 1600 },
   { value: 200, suffix: "+", label: "Interview experiences", duration: 1800 },
   { value: 5, suffix: "+", label: "Years of data", duration: 1000 },
 ];
@@ -409,7 +400,6 @@ function RevealCard({ children, delay = 0, className = "" }) {
 function SectionIntro({ title, titleAccent, subtitle, id }) {
   return (
     <div className="mx-auto max-w-3xl text-center mb-6 sm:mb-8">
-      <p style={PAGE_SECTION_LABEL_STYLE}>Placement prep</p>
       <h2 id={id} className="text-theme-primary" style={PAGE_SECTION_TITLE_STYLE}>
         {title}
         {titleAccent ? (
@@ -798,7 +788,6 @@ export default function PlatformLanding({ embedded = false }) {
   const legalPath = useLegalPath();
   const [searchParams, setSearchParams] = useSearchParams();
   const [companyLogos, setCompanyLogos] = useState(FALLBACK_COMPANIES);
-  const [stats, setStats] = useState(FALLBACK_STATS);
   const [featuredTestimonials] = useState(() => shuffleTestimonials(STUDENT_TESTIMONIALS, 6));
   const showRvceEmailNotice = searchParams.get("reason") === "rvce_email_required";
 
@@ -817,11 +806,7 @@ export default function PlatformLanding({ embedded = false }) {
 
     const load = async () => {
       try {
-        const [previewRes, namesRes, homeStatsRes] = await Promise.allSettled([
-          companyAPI.getPreviewLogos(),
-          companyAPI.getCompanyNames(),
-          companyAPI.getHomeStats(),
-        ]);
+        const [previewRes] = await Promise.allSettled([companyAPI.getPreviewLogos()]);
 
         if (cancelled) return;
 
@@ -829,35 +814,9 @@ export default function PlatformLanding({ embedded = false }) {
           const unique = dedupeCompanies(flattenPreviewLogos(previewRes.value?.data)).slice(0, 18);
           if (unique.length) setCompanyLogos(unique);
         }
-
-        const liveStats = [...FALLBACK_STATS];
-        if (homeStatsRes.status === "fulfilled") {
-          const registered = Number(homeStatsRes.value?.data?.registeredUsers);
-          if (Number.isFinite(registered) && registered > 0) {
-            liveStats[1] = {
-              value: registered,
-              suffix: "+",
-              label: "Registered users",
-              duration: 1600,
-            };
-          }
-        }
-        if (namesRes.status === "fulfilled") {
-          const count = Array.isArray(namesRes.value?.data) ? namesRes.value.data.length : 0;
-          if (count > 0) {
-            liveStats[3] = {
-              value: count,
-              suffix: "+",
-              label: "Companies listed",
-              duration: 1600,
-            };
-          }
-        }
-        setStats(liveStats);
       } catch {
         if (!cancelled) {
           setCompanyLogos(FALLBACK_COMPANIES);
-          setStats(FALLBACK_STATS);
         }
       }
     };
@@ -923,7 +882,7 @@ export default function PlatformLanding({ embedded = false }) {
               id="landing-stats-heading"
             />
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-              {stats.map((s) => (
+              {PLATFORM_STATS.map((s) => (
                 <StatPill key={s.label} {...s} />
               ))}
             </div>

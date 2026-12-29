@@ -14,6 +14,8 @@ export const LEGACY_PRODUCTION_DOMAIN = "lastminuteplacementprep.in";
 export const DEVOMATION_AI_EMAIL = "devomationai@gmail.com";
 /** Public support / contact address for the general (platform) product. */
 export const PLATFORM_CONTACT_EMAIL = DEVOMATION_AI_EMAIL;
+/** Work email shown on the Contact Us page. */
+export const PLATFORM_WORK_EMAIL = `devomationai@${PRODUCTION_DOMAIN}`;
 //export const PLATFORM_LINKEDIN_URL = "https://www.linkedin.com/company/devomation-ai";
 
 function trimApiBase(value) {
@@ -175,6 +177,18 @@ export const RESUME_BUILDER_ENABLED =
 export const PEER_SESSIONS_ENABLED =
   typeof process !== "undefined" &&
   String(process.env.REACT_APP_ENABLE_PEER_SESSIONS || "").trim() === "1";
+
+/**
+ * Mobile header menu "Video tour" button.
+ * The tour itself stays wired; set to true to show this button again.
+ */
+export const MOBILE_TOUR_BUTTONS_ENABLED = false;
+
+/** User Manual "Take the interactive tour" button (mobile and desktop). Tour stays wired. */
+export const USER_MANUAL_TOUR_BUTTON_ENABLED = false;
+
+/** Header notification bell and its tour step. The bell component stays wired. */
+export const HEADER_NOTIFICATIONS_ENABLED = false;
 
 // Configuration
 const FRONTEND_PORT = 5173;

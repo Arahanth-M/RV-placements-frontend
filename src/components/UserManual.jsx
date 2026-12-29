@@ -3,7 +3,11 @@ import { FaBookOpen, FaRoute } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import { useProductTour } from "../context/ProductTourContext";
-import { PEER_SESSIONS_ENABLED, RESUME_BUILDER_ENABLED } from "../utils/constants";
+import {
+  PEER_SESSIONS_ENABLED,
+  RESUME_BUILDER_ENABLED,
+  USER_MANUAL_TOUR_BUTTON_ENABLED,
+} from "../utils/constants";
 import {
   PageBackButton,
   PageBackNavRow,
@@ -280,7 +284,7 @@ function UserManual() {
               try it.
             </p>
 
-            {canStartTour && (
+            {USER_MANUAL_TOUR_BUTTON_ENABLED && canStartTour && (
               <button
                 type="button"
                 disabled={isRunning}

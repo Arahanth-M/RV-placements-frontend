@@ -219,10 +219,10 @@ function Home() {
   ];
 
   const stats = [
-    { value: 35, suffix: "k+", label: "Platform Visits", duration: 1600 },
-    { value: 1400, suffix: "+", label: "Registered Users", duration: 1600 },
+    { value: 40, suffix: "k+", label: "Platform Visits per Month", duration: 1600 },
+    { value: 1500, suffix: "+", label: "Registered Users", duration: 1600 },
     { value: 150, suffix: "+", label: "Average Daily Active Users", duration: 1400 },
-    { value: 200, suffix: "+", label: "Companies Listed", duration: 1600 },
+    { value: 350, suffix: "+", label: "Companies Listed", duration: 1600 },
     { value: 200, suffix: "+", label: "Interview Experiences and Questions", duration: 1800 },
     { value: 5, suffix: "+", label: "Years of Data", duration: 1000 },
     { value: 7, suffix: "+", label: "Active Features", duration: 1000 },

@@ -14,7 +14,7 @@ import { useInterviewLock } from "../utils/InterviewLockContext";
 import { getStudentTourSteps } from "../config/productTour";
 import { markTourCompleted } from "../utils/tourStorage";
 import { companyAPI } from "../utils/api";
-import { RESUME_BUILDER_ENABLED } from "../utils/constants";
+import { HEADER_NOTIFICATIONS_ENABLED, RESUME_BUILDER_ENABLED } from "../utils/constants";
 import { DEFAULT_PLACEMENT_DETAIL_YEAR } from "../constants/placementYears.js";
 import { PATH_COMPANY_STATS } from "../constants/placementTiers.js";
 import { TENANT_BASE, tenantPath } from "../constants/tenant.js";
@@ -553,6 +553,7 @@ export function ProductTourProvider({ children }) {
       isLoggedIn: true,
       includeAiInterviews,
       includeResumeBuilder: RESUME_BUILDER_ENABLED,
+      includeNotifications: HEADER_NOTIFICATIONS_ENABLED,
     });
     if (steps.length === 0) return;
 

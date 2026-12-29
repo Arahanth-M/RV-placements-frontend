@@ -721,16 +721,18 @@ const STUDENT_TOUR_STEPS_BASE = [
 ];
 
 /**
- * @param {{ isLoggedIn: boolean; includeAiInterviews: boolean; includeResumeBuilder: boolean }} options
+ * @param {{ isLoggedIn: boolean; includeAiInterviews: boolean; includeResumeBuilder: boolean; includeNotifications?: boolean }} options
  * @returns {ProductTourStep[]}
  */
 export function getStudentTourSteps({
   isLoggedIn,
   includeAiInterviews,
   includeResumeBuilder,
+  includeNotifications = false,
 }) {
   return STUDENT_TOUR_STEPS_BASE.filter((step) => {
     if (step.requiresAuth && !isLoggedIn) return false;
+    if (step.id === "notifications" && !includeNotifications) return false;
     if (step.requiresResumeBuilder && !includeResumeBuilder) return false;
     if (
       (step.id === "company-ai-interview-explore" ||

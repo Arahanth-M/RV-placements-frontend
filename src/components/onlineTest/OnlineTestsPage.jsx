@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { mockTestAPI, onlineTestAPI } from "../../utils/api";
 import { useTenantShell } from "../../context/TenantShellContext.jsx";
 import {
@@ -82,7 +82,7 @@ function MockTestCard({ test, appPath }) {
   return (
     <div className="flex flex-col rounded-2xl border border-theme bg-theme-card p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold text-theme-primary">{test.title}</h2>
+        <h3 className="text-lg font-semibold text-theme-primary">{test.title}</h3>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${badge.className}`}>
           {badge.label}
         </span>
@@ -108,6 +108,79 @@ function MockTestCard({ test, appPath }) {
           {actionLabel(test, { mock: true })}
         </Link>
       </div>
+    </div>
+  );
+}
+
+function MockTestBundle({ mocks, appPath }) {
+  // Kept in the URL so the group stays open when coming back from a test.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const open = searchParams.get("mocks") === "open";
+  const completed = mocks.filter((test) => test.attempt?.status === "submitted").length;
+  const inProgress = mocks.some((test) => test.attempt?.status === "in_progress");
+  const { questionCount, durationMinutes } = mocks[0];
+  const uniform = mocks.every(
+    (test) => test.questionCount === questionCount && test.durationMinutes === durationMinutes
+  );
+
+  const toggle = () => {
+    const next = new URLSearchParams(searchParams);
+    if (open) next.delete("mocks");
+    else next.set("mocks", "open");
+    setSearchParams(next, { replace: true });
+  };
+
+  return (
+    <div className="rounded-2xl border border-theme bg-theme-card">
+      <h2>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls="mock-tests-list"
+          className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl p-5 text-left"
+        >
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-xl font-semibold text-theme-primary">Mock tests</span>
+              <span className="rounded-full bg-theme-accent/15 px-2.5 py-1 text-xs font-semibold text-theme-accent">
+                {mocks.length} {mocks.length === 1 ? "test" : "tests"}
+              </span>
+              {inProgress ? (
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-600 dark:text-amber-300">
+                  In progress
+                </span>
+              ) : null}
+            </span>
+            <span className="mt-2 block text-sm font-normal text-theme-secondary">
+              {uniform ? `${questionCount} MCQs · ${durationMinutes} minutes each · ` : ""}
+              {completed} of {mocks.length} completed
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 rounded-xl bg-theme-accent px-3 py-2 text-sm font-semibold text-white sm:px-4">
+            <span className="hidden sm:inline">{open ? "Hide tests" : "View tests"}</span>
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+            >
+              <path d="M5 8l5 5 5-5" />
+            </svg>
+          </span>
+        </button>
+      </h2>
+      {open ? (
+        <div id="mock-tests-list" className="grid gap-3 border-t border-theme p-3 sm:p-5 md:grid-cols-2">
+          {mocks.map((test) => (
+            <MockTestCard key={test.id} test={test} appPath={appPath} />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -192,7 +265,9 @@ export default function OnlineTestsPage() {
 
         {!loading ? (
           <section>
-            <h2 className="text-xl font-semibold text-theme-primary">Mock tests</h2>
+            {mockError || mocks.length === 0 ? (
+              <h2 className="text-xl font-semibold text-theme-primary">Mock tests</h2>
+            ) : null}
 
             {mockError ? (
               <div className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-300">
@@ -207,11 +282,7 @@ export default function OnlineTestsPage() {
             ) : null}
 
             {!mockError && mocks.length > 0 ? (
-              <div className="mt-4 grid gap-3 md:grid-cols-2">
-                {mocks.map((test) => (
-                  <MockTestCard key={test.id} test={test} appPath={appPath} />
-                ))}
-              </div>
+              <MockTestBundle mocks={mocks} appPath={appPath} />
             ) : null}
           </section>
         ) : null}

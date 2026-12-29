@@ -2487,31 +2487,63 @@ function AIInterviewTab({
     // Resume intentionally disabled.
   }, [applyQuestionMetaFromStatus]);
 
+  // Callbacks live in a ref so parent re-renders don't cancel an in-flight resume.
+  const continueCallbacksRef = useRef({});
+  useEffect(() => {
+    continueCallbacksRef.current = {
+      applyInterviewStatusPayload,
+      enterFullscreen,
+      openInterviewLimitModal,
+      onContinueSessionConsumed,
+    };
+  });
+
+  const continueCompanyId = company?._id ? String(company._id) : "";
+  const continueBlocked = user?.betaAccess === false;
+
   useEffect(() => {
     const sid = String(continueSessionId || "").trim();
-    if (!sid || !company?._id) return undefined;
+    if (!sid || !continueCompanyId || continueBlocked) return undefined;
     if (continueBootstrappedRef.current === sid) return undefined;
-    if (user?.betaAccess === false) return undefined;
     let cancelled = false;
+    let settled = false;
     continueBootstrappedRef.current = sid;
+    const consume = () => {
+      const { onContinueSessionConsumed: done } = continueCallbacksRef.current;
+      if (typeof done === "function") done();
+    };
     (async () => {
       try {
         setLoading(true);
         setError("");
-        await interviewAPI.continueInterview(sid);
+        const { data: resumed } = await interviewAPI.continueInterview(sid);
         if (cancelled) return;
-        const { data: st } = await interviewAPI.getInterviewStatus(sid);
+        const [{ data: st }, plan] = await Promise.all([
+          interviewAPI.getInterviewStatus(sid),
+          Array.isArray(resumed?.roundsPlan)
+            ? resumed
+            : interviewAPI
+                .getInterviewSessionDetail(sid)
+                .then((res) => res?.data || {})
+                .catch(() => ({})),
+        ]);
         if (cancelled) return;
+        settled = true;
+        const callbacks = continueCallbacksRef.current;
         setSessionId(sid);
-        applyInterviewStatusPayload(st);
-        setRoundsPlan(Array.isArray(st.roundsPlan) ? st.roundsPlan : []);
-        if (st.difficultyLevel) setDifficultyLevel(st.difficultyLevel);
-        await enterFullscreen();
-        if (typeof onContinueSessionConsumed === "function") {
-          onContinueSessionConsumed();
-        }
+        callbacks.applyInterviewStatusPayload(st);
+        setRoundsPlan(Array.isArray(plan.roundsPlan) ? plan.roundsPlan : []);
+        setRoundsDetails(Array.isArray(plan.roundsDetails) ? plan.roundsDetails : []);
+        const difficulty =
+          plan.rounds?.[Math.max(0, (Number(st.currentRound) || 1) - 1)]?.difficulty ||
+          plan.difficultyLevel;
+        if (difficulty) setDifficultyLevel(difficulty);
+        setLoading(false);
+        consume();
+        await callbacks.enterFullscreen();
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || settled) return;
+        settled = true;
         console.error("Failed to continue interview:", err);
         const code = err?.response?.data?.code;
         const msg =
@@ -2521,28 +2553,24 @@ function AIInterviewTab({
         if (code === "PAYWALL" || err?.response?.status === 402) {
           setInterviewLimitReached(true);
           setInterviewLimitMessage(msg);
-          openInterviewLimitModal(msg);
+          continueCallbacksRef.current.openInterviewLimitModal(msg);
         } else {
           setError(msg);
         }
         continueBootstrappedRef.current = "";
-        if (typeof onContinueSessionConsumed === "function") {
-          onContinueSessionConsumed();
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
+        setLoading(false);
+        consume();
       }
     })();
     return () => {
       cancelled = true;
+      if (!settled) {
+        // Allow the next run (e.g. Strict Mode remount) to start over.
+        continueBootstrappedRef.current = "";
+        setLoading(false);
+      }
     };
-  }, [
-    continueSessionId,
-    company?._id,
-    user?.betaAccess,
-    applyInterviewStatusPayload,
-    onContinueSessionConsumed,
-  ]);
+  }, [continueSessionId, continueCompanyId, continueBlocked]);
 
   const showFreeTrialExitWarning =
     isGeneral && billingAccessLoaded && !hasUnlimitedMocks;
@@ -3287,6 +3315,47 @@ function AIInterviewTab({
     Boolean(sessionId) &&
     status !== "idle";
 
+  const showInterviewSetup = Boolean(authUserId && user?.betaAccess !== false && showStartPrompt);
+  /** Rendered in the header on desktop and below the configured rounds on mobile. */
+  const renderStartInterviewActions = (layoutClass, buttonClass = "") => (
+    <div data-tour="company-ai-interview-start" className={`${layoutClass} shrink-0 flex-wrap items-center gap-2 rounded-xl p-1`}>
+      {showStartPrompt && showDsaHourFullBanner ? (
+        <button
+          type="button"
+          onClick={() => setSlotBookModalOpen(true)}
+          className="flex items-center justify-center gap-2 rounded-lg border border-theme-accent/50 bg-theme-hero px-4 py-2.5 text-sm font-semibold text-theme-accent hover:bg-theme-nav"
+        >
+          Book slot
+        </button>
+      ) : null}
+      <button
+        onClick={showStartPrompt ? openInterviewPlanPreview : resetInterviewState}
+        disabled={
+          loading ||
+          (!showStartPrompt && status === "in_progress") ||
+          interviewCompleted ||
+          (showStartPrompt &&
+            !canStart &&
+            Boolean(company?._id) &&
+            !customPlanValidationError)
+        }
+        className={`flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 text-sm sm:text-base font-semibold min-w-[11rem] ${buttonClass}
+          loading ||
+          (!showStartPrompt && status === "in_progress") ||
+          interviewCompleted ||
+          (showStartPrompt &&
+            !canStart &&
+            Boolean(company?._id) &&
+            !customPlanValidationError)
+            ? "bg-slate-700 text-slate-400 cursor-not-allowed shadow-none"
+            : "bg-indigo-600 hover:bg-indigo-700 text-white ring-2 ring-indigo-400/40"
+        }`}
+      >
+        {showStartPrompt ? "Start Interview" : "Reset"}
+      </button>
+    </div>
+  );
+
   return (
     <>
       {showFullscreenThemeToggle &&
@@ -3841,42 +3910,7 @@ function AIInterviewTab({
         <div className="min-w-0">
           <h2 className="text-xl font-bold text-theme-primary">Interview configuration</h2>
         </div>
-        <div data-tour="company-ai-interview-start" className="flex shrink-0 flex-wrap items-center gap-2 rounded-xl p-1">
-          {showStartPrompt && showDsaHourFullBanner ? (
-            <button
-              type="button"
-              onClick={() => setSlotBookModalOpen(true)}
-              className="flex items-center justify-center gap-2 rounded-lg border border-theme-accent/50 bg-theme-hero px-4 py-2.5 text-sm font-semibold text-theme-accent hover:bg-theme-nav"
-            >
-              Book slot
-            </button>
-          ) : null}
-          <button
-            onClick={showStartPrompt ? openInterviewPlanPreview : resetInterviewState}
-            disabled={
-              loading ||
-              (!showStartPrompt && status === "in_progress") ||
-              interviewCompleted ||
-              (showStartPrompt &&
-                !canStart &&
-                Boolean(company?._id) &&
-                !customPlanValidationError)
-            }
-            className={`flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 text-sm sm:text-base font-semibold min-w-[11rem] ${
-              loading ||
-              (!showStartPrompt && status === "in_progress") ||
-              interviewCompleted ||
-              (showStartPrompt &&
-                !canStart &&
-                Boolean(company?._id) &&
-                !customPlanValidationError)
-                ? "bg-slate-700 text-slate-400 cursor-not-allowed shadow-none"
-                : "bg-indigo-600 hover:bg-indigo-700 text-white ring-2 ring-indigo-400/40"
-            }`}
-          >
-            {showStartPrompt ? "Start Interview" : "Reset"}
-          </button>
-        </div>
+        {renderStartInterviewActions(showInterviewSetup ? "hidden md:flex" : "flex")}
       </div>
 
       {!authUserId && (
@@ -4083,6 +4117,7 @@ function AIInterviewTab({
               <p className="text-xs font-medium text-theme-accent">{customPlanValidationError}</p>
             ) : null}
           </div>
+          {renderStartInterviewActions("flex md:hidden", "w-full ")}
         </div>
         <p className="mt-4 text-sm text-theme-secondary">
           Want STAR-style behavioral practice instead to help in HR rounds?{" "}

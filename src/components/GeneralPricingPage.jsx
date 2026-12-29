@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FaCheck, FaCheckCircle, FaInfoCircle, FaTimes } from "react-icons/fa";
 import { billingAPI } from "../utils/api";
 import { useAuth } from "../utils/AuthContext";
-import { loadRazorpayCheckoutScript } from "../utils/loadRazorpay.js";
+import { loadRazorpayCheckoutScript, preparePageForRazorpay } from "../utils/loadRazorpay.js";
 import {
   FEATURE_CONSENT_COPY,
   FEATURE_CONSENT_IDS,
@@ -404,7 +405,8 @@ export default function GeneralPricingPage() {
 
   useEffect(() => {
     if (!checkoutPreview) return undefined;
-    const prev = document.body.style.overflow;
+    // Never treat a leftover "hidden" as the state to restore.
+    const prev = document.body.style.overflow === "hidden" ? "" : document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
@@ -542,6 +544,7 @@ export default function GeneralPricingPage() {
     const { plan, quote } = checkoutPreview;
     setPaying(true);
     setError("");
+    let restorePage = null;
     try {
       const orderRes = await billingAPI.createOrder({
         planId: plan.id,
@@ -557,9 +560,12 @@ export default function GeneralPricingPage() {
         `${payload.plan?.name || plan.name}: Base ₹${baseInr} + GST 18% ₹${gstInr} = ₹${payableInr}`;
 
       // Razorpay Price Summary only shows the total; close our split modal first.
-      setCheckoutPreview(null);
+      // flushSync releases our scroll lock now, before Razorpay records the page state.
+      flushSync(() => setCheckoutPreview(null));
+      restorePage = preparePageForRazorpay();
 
       await new Promise((resolve, reject) => {
+        let paid = false;
         const checkout = new Razorpay({
           key: payload.keyId,
           amount: order.amountPaise,
@@ -582,6 +588,8 @@ export default function GeneralPricingPage() {
           },
           theme: { color: "#6366F1" },
           handler: async (response) => {
+            paid = true;
+            restorePage();
             try {
               await billingAPI.confirm(response);
               resolve();
@@ -590,11 +598,19 @@ export default function GeneralPricingPage() {
             }
           },
           modal: {
-            ondismiss: () => reject(new Error("Checkout closed")),
+            ondismiss: () => {
+              if (!paid) reject(new Error("Checkout closed"));
+            },
           },
+        });
+        // Razorpay faults close the popup without calling ondismiss.
+        checkout.on?.("fault.close", () => {
+          if (!paid) reject(new Error("Could not open checkout. Please try again."));
         });
         checkout.open();
       });
+      restorePage();
+      restorePage = null;
       await load();
       if (payableInr != null && baseInr != null && gstInr != null) {
         setSuccess(
@@ -612,6 +628,7 @@ export default function GeneralPricingPage() {
       }
       setCheckoutPreview(null);
     } finally {
+      restorePage?.();
       setPaying(false);
       setBusyPlan("");
     }
@@ -631,7 +648,7 @@ export default function GeneralPricingPage() {
         </PageBackNavRow>
 
         <PageHeroHeader subtitle="Unlock every company card, or add PrepPath and AI mocks, for 6 months.">
-          Choose the plan that fits you best
+          Pricing
         </PageHeroHeader>
 
         <section className="mx-auto mb-10 max-w-6xl">

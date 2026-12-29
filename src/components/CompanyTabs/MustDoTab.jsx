@@ -275,7 +275,13 @@ function MustDoTab({
                   focusedTopicIndex === index ? PREP_FOCUS_HIGHLIGHT_CLASS : ""
                 }`}
               >
-                <div className="flex min-w-0 items-start gap-3">
+                <div
+                  className={
+                    isAdmin && editIndex !== index
+                      ? "flex min-w-0 items-start gap-3 max-md:flex-wrap"
+                      : "flex min-w-0 items-start gap-3"
+                  }
+                >
                   <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-theme-accent/35 bg-theme-accent/10 text-xs font-bold text-theme-accent">
                     {String(index + 1).padStart(2, "0")}
                   </span>
@@ -316,8 +322,9 @@ function MustDoTab({
                       </>
                     )}
                   </div>
+                  {/* On mobile the admin actions drop below the topic so the text keeps its width. */}
                   {isAdmin && editIndex !== index && (
-                    <div className="flex shrink-0 gap-2">
+                    <div className="flex shrink-0 gap-2 border-theme max-md:w-full max-md:flex-wrap max-md:justify-end max-md:border-t max-md:pt-3">
                       <button
                         type="button"
                         onClick={() => startEdit(index, topicItem)}

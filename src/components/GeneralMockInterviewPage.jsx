@@ -192,6 +192,17 @@ function GeneralMockInterviewPage() {
     [searchParams, setSearchParams]
   );
 
+  const handleContinueSessionConsumed = useCallback(() => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("continueSessionId");
+        return next;
+      },
+      { replace: true }
+    );
+  }, [setSearchParams]);
+
   const setHubTab = useCallback(
     (tabId) => {
       const next = new URLSearchParams(searchParams);
@@ -406,11 +417,7 @@ function GeneralMockInterviewPage() {
                 onForceExitToGeneral={() => setIsInterviewLocked(false)}
                 initialMockPlan={initialMockPlan}
                 continueSessionId={continueSessionId}
-                onContinueSessionConsumed={() => {
-                  const next = new URLSearchParams(searchParams);
-                  next.delete("continueSessionId");
-                  setSearchParams(next, { replace: true });
-                }}
+                onContinueSessionConsumed={handleContinueSessionConsumed}
               />
             </>
           ) : null}

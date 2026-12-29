@@ -35,7 +35,13 @@ import {
   FaEnvelope,
 } from "react-icons/fa";
 import { adminAPI, platformAdminAPI } from "../utils/api";
-import { BASE_URL, PEER_SESSIONS_ENABLED, RESUME_BUILDER_ENABLED } from "../utils/constants";
+import {
+  BASE_URL,
+  HEADER_NOTIFICATIONS_ENABLED,
+  MOBILE_TOUR_BUTTONS_ENABLED,
+  PEER_SESSIONS_ENABLED,
+  RESUME_BUILDER_ENABLED,
+} from "../utils/constants";
 import { PATH_COMPANY_CATEGORY, PATH_COMPANY_STATS } from "../constants/placementTiers.js";
 import {
   TENANT_BASE,
@@ -75,6 +81,7 @@ function buildStudentCornerLinks(base, isGeneral) {
         path: pathUnderBase(base, "/interviews"),
         icon: FaComments,
       },
+      { label: "PrepPath", path: pathUnderBase(base, "/prep-path"), icon: FaMapMarkedAlt },
       {
         label: "Behavioral coach",
         path: pathUnderBase(base, "/behavioral-coach"),
@@ -94,32 +101,33 @@ function buildStudentCornerLinks(base, isGeneral) {
         path: pathUnderBase(base, "/challenges"),
         icon: FaTrophy,
       },
-      {
-        label: "Drive calendar",
-        path: pathUnderBase(base, "/drive-calendar"),
-        icon: FaCalendarCheck,
-      },
+      ...(RESUME_BUILDER_ENABLED
+        ? [
+            {
+              label: "Resume Builder",
+              path: pathUnderBase(base, "/resume-builder"),
+              icon: FaFileAlt,
+            },
+          ]
+        : []),
       {
         label: "Take online test",
         path: pathUnderBase(base, "/online-tests"),
         icon: FaClipboardList,
       },
-      { label: "PrepPath", path: pathUnderBase(base, "/prep-path"), icon: FaMapMarkedAlt },
-      { label: "Pricing", path: pathUnderBase(base, "/pricing"), icon: FaLock },
+      {
+        label: "Drive calendar",
+        path: pathUnderBase(base, "/drive-calendar"),
+        icon: FaCalendarCheck,
+      },
       { label: "Resources", path: pathUnderBase(base, "/resources"), icon: FaBook },
+      { label: "Pricing", path: pathUnderBase(base, "/pricing"), icon: FaLock },
+      {
+        label: "User Manual",
+        path: pathUnderBase(base, "/user-manual"),
+        icon: FaBookOpen,
+      },
     ];
-    if (RESUME_BUILDER_ENABLED) {
-      links.push({
-        label: "Resume Builder",
-        path: pathUnderBase(base, "/resume-builder"),
-        icon: FaFileAlt,
-      });
-    }
-    links.push({
-      label: "User Manual",
-      path: pathUnderBase(base, "/user-manual"),
-      icon: FaBookOpen,
-    });
     return links;
   }
   // Campus Student Corner must stay distinct from /general (no behavioral/peer/challenges/drive calendar).
@@ -572,6 +580,9 @@ const Header = () => {
   const headerIconChip =
     "inline-flex box-border h-10 w-10 min-h-10 max-h-10 shrink-0 items-center justify-center rounded-xl border border-theme bg-theme-card text-theme-primary transition-colors hover:bg-theme-hero";
   const headerChipPad = "px-3.5";
+  /** Uniform mobile header controls; slightly smaller on very narrow phones. */
+  const mobileIconChip =
+    "inline-flex box-border h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-theme bg-theme-card text-theme-primary transition-colors hover:bg-theme-hero max-md:max-[359px]:h-9 max-md:max-[359px]:w-9";
 
   const renderAccountMenu = (isMobile = false) => {
     const accountMenuOpen = isMobile ? mobileAccountMenuOpen : desktopAccountMenuOpen;
@@ -589,7 +600,11 @@ const Header = () => {
               );
               navigate("/login");
             }}
-            className={`${headerNavChipBase} ${headerChipIdle}`}
+            className={
+              isMobile
+                ? `inline-flex box-border h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border px-3 text-sm font-semibold leading-none transition-colors max-md:max-[359px]:h-9 max-md:max-[359px]:px-2.5 max-md:max-[359px]:text-xs ${headerChipIdle}`
+                : `${headerNavChipBase} ${headerChipIdle}`
+            }
           >
             Login
           </button>
@@ -599,7 +614,7 @@ const Header = () => {
             onClick={() => setAccountMenuOpen((prev) => !prev)}
             className={
               isMobile
-                ? `${headerIconChip} ${
+                ? `${mobileIconChip} ${
                     accountMenuOpen ? "border-theme-accent bg-theme-accent/12" : ""
                   }`
                 : `${headerNavChipBase} ${
@@ -638,7 +653,11 @@ const Header = () => {
         {accountMenuOpen && user && (
           <DropdownMenu>
               <>
-                <div className="whitespace-nowrap px-3 py-2 text-xs text-theme-secondary border-b border-theme">
+                <div
+                  className={`px-3 py-2 text-xs text-theme-secondary border-b border-theme ${
+                    isMobile ? "max-w-[calc(100vw-5rem)] break-all" : "whitespace-nowrap"
+                  }`}
+                >
                   {user.email}
                 </div>
                 {isGeneral || !shouldHideViewProfile ? (
@@ -718,20 +737,20 @@ const Header = () => {
 
   return (
     <div ref={headerShellRef} className="relative sticky top-0 z-50 mb-2">
-      <header className="flex w-full min-w-0 items-center overflow-visible border-b border-theme bg-theme-card/95 shadow-md backdrop-blur-xl">
-        <div className="flex min-w-0 shrink-0 items-center gap-1.5 pl-2 pr-1.5 py-2 sm:gap-2.5 sm:pl-5 sm:pr-3 sm:py-2.5">
+      <header className="flex w-full min-w-0 items-center overflow-visible max-md:justify-between max-md:gap-1.5 max-md:px-2.5 max-md:py-2 max-md:max-[359px]:gap-1 max-md:max-[359px]:px-2 border-b border-theme bg-theme-card/95 shadow-md backdrop-blur-xl">
+        <div className="flex min-w-0 items-center gap-1.5 md:shrink-0 md:gap-2.5 md:pl-5 md:pr-3 md:py-2.5 max-md:flex-1 max-md:max-[359px]:gap-1">
           <Link
             to={homePath || base}
             className={
               isGeneral
-                ? "flex h-9 max-w-[11rem] shrink-0 items-center rounded-xl border border-theme bg-theme-hero px-2.5 py-1 font-serif text-sm text-theme-primary tracking-tight sm:h-12 sm:max-w-none sm:px-3 sm:text-base"
-                : "flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-theme bg-white px-1.5 py-1 shadow-md transition hover:bg-white/95 hover:shadow-md sm:h-12 sm:w-[4.5rem] sm:px-2"
+                ? "flex h-10 min-w-0 items-center rounded-xl border border-theme bg-theme-hero px-2 py-1 font-serif text-[13px] text-theme-primary tracking-tight md:h-12 md:shrink-0 md:px-3 md:text-base max-md:max-[359px]:h-9 max-md:max-[359px]:px-1.5 max-md:max-[359px]:text-xs"
+                : "flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-theme bg-white px-1.5 py-1 shadow-md transition hover:bg-white/95 hover:shadow-md md:h-12 md:w-[4.5rem] md:px-2 max-md:max-[359px]:h-9"
             }
             title={isGeneral ? "One Stop Placement Prep — Home" : "RVCE Placement — Home"}
           >
             {isGeneral ? (
-              <span className="truncate">
-                onestop<span className="italic text-theme-accent">placementprep</span>
+              <span className="truncate max-[439px]:leading-[1.15]">
+                onestop<span className="italic text-theme-accent max-[439px]:block max-[439px]:truncate">placementprep</span>
               </span>
             ) : (
               <BrandLogo alt="RVCE Placement" />
@@ -741,12 +760,12 @@ const Header = () => {
             to={appPath("/feedback")}
             className={`${headerChipBase} ${
               isPathActive(appPath("/feedback")) ? headerChipActive : headerChipIdle
-            } w-10 px-0 sm:w-auto sm:px-3.5`}
+            } w-10 px-0 md:w-auto md:px-3.5 max-md:max-[359px]:h-9 max-md:max-[359px]:min-h-9 max-md:max-[359px]:w-9`}
             title="Open feedback form"
             aria-label="Open feedback form"
           >
             <FaComments className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">Feedback</span>
+            <span className="hidden md:inline">Feedback</span>
           </Link>
           {user && !isGeneral && canStartTour && (
             <button
@@ -764,29 +783,28 @@ const Header = () => {
         </div>
 
         <div
-          className={`flex min-w-0 flex-1 items-center justify-end border-l border-theme py-2 pl-2 pr-2 ${
-            condensedHeader ? "sm:gap-1.5 sm:px-3 md:px-4" : "sm:gap-2 sm:px-4 md:px-5"
+          className={`flex min-w-0 items-center justify-end border-theme max-md:shrink-0 md:flex-1 md:border-l md:py-2 ${
+            condensedHeader ? "md:gap-1.5 md:px-4" : "md:gap-2 md:px-5"
           }`}
         >
           {/* Mobile: compact actions + menu */}
-          <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-1 md:hidden">
-            {user && <NotificationBell />}
+          <div className="flex flex-nowrap items-center justify-end gap-1.5 max-md:max-[359px]:gap-1 md:hidden">
             <button
               type="button"
               data-tour="header-theme"
               onClick={toggleTheme}
-              className={headerIconChip}
+              className={mobileIconChip}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >
               {theme === "dark" ? <FaSun className="h-3.5 w-3.5" /> : <FaMoon className="h-3.5 w-3.5" />}
             </button>
-            <div className="relative z-0 shrink-0">{renderAccountMenu(true)}</div>
+            <div className={`relative shrink-0 ${mobileAccountMenuOpen ? "z-[80]" : "z-0"}`}>{renderAccountMenu(true)}</div>
             <button
               type="button"
               data-tour="header-mobile-menu"
               onClick={toggleMobileNav}
-              className={`${headerIconChip} relative z-[70] shrink-0 touch-manipulation`}
+              className={`${mobileIconChip} relative z-[70] touch-manipulation`}
               aria-expanded={mobileNavOpen}
               aria-controls="mobile-nav-drawer"
               aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
@@ -971,7 +989,7 @@ const Header = () => {
               )}
             </button>
 
-            {user && (
+            {HEADER_NOTIFICATIONS_ENABLED && user && (
               <div className="shrink-0 flex items-center gap-1.5" data-tour="header-notifications">
                 <NotificationBell />
               </div>
@@ -995,7 +1013,7 @@ const Header = () => {
             className="absolute left-0 right-0 top-full z-[60] max-h-[min(75vh,calc(100dvh-4.5rem))] overflow-y-auto overscroll-contain border-b border-theme bg-theme-card shadow-lg md:hidden"
             aria-label="Mobile menu"
           >
-            {user && canStartTour && (
+            {MOBILE_TOUR_BUTTONS_ENABLED && user && canStartTour && (
               <button
                 type="button"
                 disabled={isRunning}
