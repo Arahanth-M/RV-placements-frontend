@@ -824,7 +824,7 @@ function CompanyDetails() {
           title={`Unlock ${paywallMeta?.company?.name || company?.name || "this company"}`}
           message={
             paywallMeta?.error ||
-            "This company card is premium. The first company in each category stays free to open. Unlock this category, or a plan that includes all company cards."
+            "This company card is premium. The first company in each category stays free to open. Unlock all company cards to open every company."
           }
           pricingPath={appPath("/pricing")}
           feature="company_detail"

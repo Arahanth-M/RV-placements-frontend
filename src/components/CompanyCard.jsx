@@ -410,7 +410,11 @@ function CompanyCard({
             />
           ) : null}
           {isGeneral && isTeaser ? (
-            <span className="inline-flex items-center rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+            <span
+              className="inline-flex items-center rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300"
+              title="Free trial"
+              aria-label="Free trial"
+            >
               Free
             </span>
           ) : null}

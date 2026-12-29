@@ -237,6 +237,40 @@ export function locateGeneralCompanyCard(companies, companyId, perPage = 9) {
 }
 
 /**
+ * First A–Z company in each /general category. That card is the free-trial teaser.
+ * @param {Array<{ _id?: unknown, id?: unknown, business_model?: unknown }>} companies
+ * @returns {Record<string, string>}
+ */
+export function firstGeneralCompanyIdsByCategory(companies) {
+  const sorted = [...(Array.isArray(companies) ? companies : [])].sort((a, b) =>
+    String(a?.name || "").localeCompare(String(b?.name || ""), undefined, {
+      sensitivity: "base",
+    })
+  );
+  const grouped = groupCompaniesByGeneralCategory(sorted);
+  /** @type {Record<string, string>} */
+  const firstIds = {};
+  for (const category of GENERAL_COMPANY_CATEGORIES) {
+    const first = (grouped[category.id] || [])[0];
+    const id = first?._id != null ? String(first._id) : first?.id != null ? String(first.id) : "";
+    if (id) firstIds[category.id] = id;
+  }
+  return firstIds;
+}
+
+/**
+ * ₹249 (and other all-cards grants) unlock every company card.
+ * Older one-category purchases are treated the same way.
+ * @param {{ allCards?: unknown, categories?: Record<string, unknown> }|null|undefined} cardAccess
+ */
+export function generalCardAccessUnlocksAllCards(cardAccess) {
+  if (cardAccess?.allCards) return true;
+  const categories = cardAccess?.categories;
+  if (!categories || typeof categories !== "object") return false;
+  return Object.values(categories).some(Boolean);
+}
+
+/**
  * Billing paywall on company cards applies only to signed-in users.
  * Guests may browse cards; company detail routes still require login.
  * Platform-admin sessions are unlocked for every card.
@@ -250,8 +284,7 @@ export function isGeneralCompanyCardDetailLocked({
 }) {
   if (!user) return false;
   if (isPlatformAdminUser(user)) return false;
-  if (cardAccess?.allCards) return false;
-  if (cardAccess?.categories?.[selectedCategory]) return false;
+  if (generalCardAccessUnlocksAllCards(cardAccess)) return false;
   if (String(teaserCompanyIds?.[selectedCategory] || "") === String(companyId)) {
     return false;
   }

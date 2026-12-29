@@ -12,6 +12,8 @@ import {
   classifyGeneralCompanyCategory,
   groupCompaniesByGeneralCategory,
   locateGeneralCompanyCard,
+  firstGeneralCompanyIdsByCategory,
+  generalCardAccessUnlocksAllCards,
   isGeneralCompanyCardDetailLocked,
   parseGeneralCompanyCategoryParam,
 } from "../../utils/generalCompanyCategory.js";
@@ -203,5 +205,48 @@ describe("isGeneralCompanyCardDetailLocked", () => {
         teaserCompanyIds: { [category]: companyId },
       })
     ).toBe(false);
+  });
+
+  it("unlocks every card after the ₹249 all-cards plan", () => {
+    expect(
+      isGeneralCompanyCardDetailLocked({
+        ...lockedArgs,
+        cardAccess: { allCards: true, categories: {} },
+      })
+    ).toBe(false);
+  });
+
+  it("unlocks every card when a category entitlement is still stored", () => {
+    expect(
+      isGeneralCompanyCardDetailLocked({
+        ...lockedArgs,
+        cardAccess: { allCards: false, categories: { fintech: "2027-01-01" } },
+      })
+    ).toBe(false);
+  });
+});
+
+describe("firstGeneralCompanyIdsByCategory", () => {
+  it("picks the A-Z first company in each category", () => {
+    expect(
+      firstGeneralCompanyIdsByCategory([
+        { _id: "p2", name: "Zebra", business_model: "Product based" },
+        { _id: "p1", name: "ABB", business_model: "Product based" },
+        { _id: "f1", name: "Arcesium", business_model: "Fintech" },
+      ])
+    ).toEqual({
+      product: "p1",
+      fintech: "f1",
+    });
+  });
+});
+
+describe("generalCardAccessUnlocksAllCards", () => {
+  it("treats allCards and leftover category purchases as a full unlock", () => {
+    expect(generalCardAccessUnlocksAllCards({ allCards: true, categories: {} })).toBe(true);
+    expect(
+      generalCardAccessUnlocksAllCards({ allCards: false, categories: { fintech: "2027-01-01" } })
+    ).toBe(true);
+    expect(generalCardAccessUnlocksAllCards({ allCards: false, categories: {} })).toBe(false);
   });
 });

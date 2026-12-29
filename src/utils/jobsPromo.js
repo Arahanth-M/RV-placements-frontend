@@ -11,10 +11,10 @@ const FINAL_ROUND = 2;
 export const JOBS_PROMOS = Object.freeze([
   {
     id: "category",
-    eyebrow: "Pick your dream sector",
-    title: "Crack every company in the sector you love",
-    body: "Fintech, Product-based, Semiconductors, AI/ML, Startups and more. Pick one sector and unlock previous-year questions and real interview experiences for every company in it.",
-    price: "₹199",
+    eyebrow: "Every company, every sector",
+    title: "Unlock prep for every company",
+    body: "Fintech, Product-based, Semiconductors, AI/ML, Startups and more. Unlock previous-year questions and real interview experiences for every company, in every category.",
+    price: "₹249",
   },
   {
     id: "mocks_or_prep_path",
@@ -48,12 +48,14 @@ export function eligibleJobsPromoIds(access) {
   if (entitlements.some((row) => row?.planId === "all_premium")) return [];
 
   const summary = access.summary || {};
-  const hasMidTier = Boolean(summary.allCards || summary.mocks || summary.prepPath);
-  const hasCategory = Object.keys(summary.categories || {}).length > 0;
+  const hasAllCards = Boolean(
+    summary.allCards || Object.keys(summary.categories || {}).length > 0
+  );
+  const hasMocksOrPrep = Boolean(summary.mocks || summary.prepPath);
 
   const ids = [];
-  if (!hasMidTier && !hasCategory) ids.push("category");
-  if (!hasMidTier) ids.push("mocks_or_prep_path");
+  if (!hasAllCards) ids.push("category");
+  if (!hasMocksOrPrep) ids.push("mocks_or_prep_path");
   ids.push("all_premium");
   return ids;
 }

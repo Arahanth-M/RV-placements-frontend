@@ -48,6 +48,7 @@ import DriveCalendarPage from "./components/DriveCalendarPage";
 import JobsPage from "./components/JobsPage";
 import OnlineTestsPage from "./components/onlineTest/OnlineTestsPage";
 import OnlineTestPage from "./components/onlineTest/OnlineTestPage";
+import MockTestPage from "./components/onlineTest/MockTestPage";
 import Feedback from "./components/Feedback";
 import UserManual from "./components/UserManual";
 import ResumeBuilderPage from "./components/ResumeBuilderPage";
@@ -395,6 +396,14 @@ function StudentFeatureRoutes({
             element={
               <ProtectedRoute>
                 <OnlineTestsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="online-tests/mocks/:testId"
+            element={
+              <ProtectedRoute>
+                <MockTestPage />
               </ProtectedRoute>
             }
           />

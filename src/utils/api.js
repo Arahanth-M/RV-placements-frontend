@@ -454,6 +454,9 @@ export const companyAPI = {
   reportQuestion: (id, payload) =>
     API.post(`/api/companies/${id}/question-reports`, payload),
 
+  setInterviewQuestionProgress: (id, payload) =>
+    API.put(`/api/companies/${id}/interview-progress`, payload),
+
   getMyQuestionReports: () => API.get("/api/companies/question-reports/mine"),
 
   undoQuestionReport: (reportId) =>
@@ -954,6 +957,21 @@ export const onlineTestAPI = {
   submit: (testId) => API.post(onlineTestPath(testId, "/attempt/submit")),
 };
 
+const mockTestPath = (testId, suffix = "") =>
+  `/api/mock-tests/${encodeURIComponent(testId)}${suffix}`;
+
+/** Student side of the three fixed CS mock tests (score + review after submit). */
+export const mockTestAPI = {
+  list: () => API.get("/api/mock-tests"),
+  get: (testId) => API.get(mockTestPath(testId)),
+  start: (testId, body) => API.post(mockTestPath(testId, "/start"), body),
+  getAttempt: (testId) => API.get(mockTestPath(testId, "/attempt")),
+  saveAnswer: (testId, questionId, body) =>
+    API.put(mockTestPath(testId, `/attempt/answers/${encodeURIComponent(questionId)}`), body),
+  recordViolation: (testId, body) => API.post(mockTestPath(testId, "/attempt/violations"), body),
+  submit: (testId) => API.post(mockTestPath(testId, "/attempt/submit")),
+};
+
 const ONLINE_TEST_ADMIN = "/api/admin/platform/online-tests";
 
 /** Platform admin: tests (one institution each), results, shortlisting. */
@@ -974,6 +992,18 @@ export const platformOnlineTestAPI = {
     API.patch(
       `${ONLINE_TEST_ADMIN}/tests/${encodeURIComponent(testId)}/attempts/${encodeURIComponent(attemptId)}/shortlist`,
       { isShortlisted }
+    ),
+};
+
+const MOCK_TEST_ADMIN = "/api/admin/platform/mock-tests";
+
+/** Platform admin: view the three seeded mock tests and their attempts. */
+export const platformMockTestAPI = {
+  listTests: () => API.get(`${MOCK_TEST_ADMIN}/tests`),
+  getResults: (testId) => API.get(`${MOCK_TEST_ADMIN}/tests/${encodeURIComponent(testId)}/results`),
+  getAttempt: (testId, attemptId) =>
+    API.get(
+      `${MOCK_TEST_ADMIN}/tests/${encodeURIComponent(testId)}/attempts/${encodeURIComponent(attemptId)}`
     ),
 };
 

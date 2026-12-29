@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { onlineTestAPI } from "../../utils/api";
+import { mockTestAPI, onlineTestAPI } from "../../utils/api";
 import { useTenantShell } from "../../context/TenantShellContext.jsx";
 import {
   PageHeroFontStyles,
@@ -17,6 +17,9 @@ function statusBadge(test) {
   if (test.attempt?.status === "in_progress") {
     return { label: "In progress", className: "bg-amber-500/15 text-amber-600 dark:text-amber-300" };
   }
+  if (test.ready === false) {
+    return { label: "Not ready", className: "bg-theme-hero text-theme-muted" };
+  }
   if (test.windowState === "open") {
     return { label: "Open now", className: "bg-theme-accent/15 text-theme-accent" };
   }
@@ -26,27 +29,115 @@ function statusBadge(test) {
   return { label: "Closed", className: "bg-theme-hero text-theme-muted" };
 }
 
-function actionLabel(test) {
-  if (test.attempt?.status === "submitted") return "View status";
+function actionLabel(test, { mock = false } = {}) {
+  if (test.attempt?.status === "submitted") return mock ? "View score" : "View status";
   if (test.attempt?.status === "in_progress") return "Resume test";
+  if (mock && test.ready === false) return "View details";
   if (test.windowState === "open") return "Take test";
   return "View details";
+}
+
+function HiringTestCard({ test, appPath }) {
+  const badge = statusBadge(test);
+  return (
+    <div className="flex flex-col rounded-2xl border border-theme bg-theme-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-lg font-semibold text-theme-primary">{test.title}</h2>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${badge.className}`}>
+          {badge.label}
+        </span>
+      </div>
+      {test.institutionName ? (
+        <p className="mt-1 text-sm font-medium text-theme-accent">
+          For students of {test.institutionName}
+        </p>
+      ) : null}
+      {test.description ? (
+        <p className="mt-2 text-sm text-theme-secondary">{test.description}</p>
+      ) : null}
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <dt className="text-theme-muted">Opens</dt>
+        <dd className="text-theme-primary">{formatIst(test.opensAt)}</dd>
+        <dt className="text-theme-muted">Closes</dt>
+        <dd className="text-theme-primary">{formatIst(test.closesAt)}</dd>
+        <dt className="text-theme-muted">Duration</dt>
+        <dd className="text-theme-primary">{test.durationMinutes} minutes</dd>
+        <dt className="text-theme-muted">Questions</dt>
+        <dd className="text-theme-primary">{test.questionCount} MCQs</dd>
+      </dl>
+      <div className="mt-5 flex justify-end">
+        <Link
+          to={appPath(`/online-tests/${test.id}`)}
+          className="rounded-xl bg-theme-accent px-4 py-2 text-sm font-semibold text-white"
+        >
+          {actionLabel(test)}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function MockTestCard({ test, appPath }) {
+  const badge = statusBadge(test);
+  return (
+    <div className="flex flex-col rounded-2xl border border-theme bg-theme-card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-lg font-semibold text-theme-primary">{test.title}</h2>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${badge.className}`}>
+          {badge.label}
+        </span>
+      </div>
+      {test.description ? (
+        <p className="mt-2 text-sm text-theme-secondary">{test.description}</p>
+      ) : null}
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <dt className="text-theme-muted">Availability</dt>
+        <dd className="text-theme-primary">Always open</dd>
+        <dt className="text-theme-muted">Duration</dt>
+        <dd className="text-theme-primary">{test.durationMinutes} minutes</dd>
+        <dt className="text-theme-muted">Questions</dt>
+        <dd className="text-theme-primary">{test.questionCount} MCQs</dd>
+        <dt className="text-theme-muted">Attempts</dt>
+        <dd className="text-theme-primary">Once</dd>
+      </dl>
+      <div className="mt-5 flex justify-end">
+        <Link
+          to={appPath(`/online-tests/mocks/${test.id}`)}
+          className="rounded-xl bg-theme-accent px-4 py-2 text-sm font-semibold text-white"
+        >
+          {actionLabel(test, { mock: true })}
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 export default function OnlineTestsPage() {
   const { appPath } = useTenantShell();
   const [tests, setTests] = useState([]);
+  const [mocks, setMocks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [mockError, setMockError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    setMockError("");
     try {
-      const { data } = await onlineTestAPI.list();
-      setTests(Array.isArray(data?.tests) ? data.tests : []);
-    } catch (err) {
-      setError(apiErrorMessage(err, "Could not load online tests."));
+      const [hiring, mock] = await Promise.allSettled([onlineTestAPI.list(), mockTestAPI.list()]);
+      if (hiring.status === "fulfilled") {
+        setTests(Array.isArray(hiring.value.data?.tests) ? hiring.value.data.tests : []);
+      } else {
+        setTests([]);
+        setError(apiErrorMessage(hiring.reason, "Could not load online tests."));
+      }
+      if (mock.status === "fulfilled") {
+        setMocks(Array.isArray(mock.value.data?.tests) ? mock.value.data.tests : []);
+      } else {
+        setMocks([]);
+        setMockError(apiErrorMessage(mock.reason, "Could not load mock tests."));
+      }
     } finally {
       setLoading(false);
     }
@@ -60,7 +151,7 @@ export default function OnlineTestsPage() {
     <div className={`min-h-screen ${pageShellOuterClassCompact}`}>
       <PageHeroFontStyles />
       <div className={pageShellInnerClass}>
-        <PageHeroHeader subtitle="Timed MCQ tests used by hiring teams to shortlist candidates. Each test can be attempted once.">
+        <PageHeroHeader subtitle="Timed MCQ tests used by hiring teams, plus practice mock tests.">
           Online <em style={{ color: "#818CF8", fontStyle: "italic" }}>tests</em>
         </PageHeroHeader>
 
@@ -71,66 +162,58 @@ export default function OnlineTestsPage() {
           </div>
         ) : null}
 
-        {error ? (
-          <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-300">
-            {error}
-          </div>
+        {!loading && (error || tests.length > 0) ? (
+          <section className="mb-10">
+            {tests.length > 0 ? (
+              <>
+                <h2 className="text-xl font-semibold text-theme-primary">Hiring tests</h2>
+                <p className="mt-1 text-sm text-theme-secondary">
+                  Timed MCQ tests used by hiring teams to shortlist candidates. Each test can be
+                  attempted once.
+                </p>
+              </>
+            ) : null}
+
+            {error ? (
+              <div className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-300">
+                {error}
+              </div>
+            ) : null}
+
+            {tests.length > 0 ? (
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                {tests.map((test) => (
+                  <HiringTestCard key={test.id} test={test} appPath={appPath} />
+                ))}
+              </div>
+            ) : null}
+          </section>
         ) : null}
 
-        {!loading && !error && tests.length === 0 ? (
-          <div className="rounded-2xl border border-theme bg-theme-card p-6 text-center text-sm text-theme-secondary">
-            There are no online tests scheduled right now. Check back when your placement office
-            shares a test.
-          </div>
-        ) : null}
+        {!loading ? (
+          <section>
+            <h2 className="text-xl font-semibold text-theme-primary">Mock tests</h2>
 
-        {!loading && !error && tests.length > 0 ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {tests.map((test) => {
-              const badge = statusBadge(test);
-              return (
-                <div
-                  key={test.id}
-                  className="flex flex-col rounded-2xl border border-theme bg-theme-card p-5"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-lg font-semibold text-theme-primary">{test.title}</h2>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${badge.className}`}
-                    >
-                      {badge.label}
-                    </span>
-                  </div>
-                  {test.institutionName ? (
-                    <p className="mt-1 text-sm font-medium text-theme-accent">
-                      For students of {test.institutionName}
-                    </p>
-                  ) : null}
-                  {test.description ? (
-                    <p className="mt-2 text-sm text-theme-secondary">{test.description}</p>
-                  ) : null}
-                  <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                    <dt className="text-theme-muted">Opens</dt>
-                    <dd className="text-theme-primary">{formatIst(test.opensAt)}</dd>
-                    <dt className="text-theme-muted">Closes</dt>
-                    <dd className="text-theme-primary">{formatIst(test.closesAt)}</dd>
-                    <dt className="text-theme-muted">Duration</dt>
-                    <dd className="text-theme-primary">{test.durationMinutes} minutes</dd>
-                    <dt className="text-theme-muted">Questions</dt>
-                    <dd className="text-theme-primary">{test.questionCount} MCQs</dd>
-                  </dl>
-                  <div className="mt-5 flex justify-end">
-                    <Link
-                      to={appPath(`/online-tests/${test.id}`)}
-                      className="rounded-xl bg-theme-accent px-4 py-2 text-sm font-semibold text-white"
-                    >
-                      {actionLabel(test)}
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+            {mockError ? (
+              <div className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-300">
+                {mockError}
+              </div>
+            ) : null}
+
+            {!mockError && mocks.length === 0 ? (
+              <div className="mt-4 rounded-2xl border border-theme bg-theme-card p-6 text-center text-sm text-theme-secondary">
+                Mock tests are not available right now. Please check back later.
+              </div>
+            ) : null}
+
+            {!mockError && mocks.length > 0 ? (
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                {mocks.map((test) => (
+                  <MockTestCard key={test.id} test={test} appPath={appPath} />
+                ))}
+              </div>
+            ) : null}
+          </section>
         ) : null}
       </div>
     </div>

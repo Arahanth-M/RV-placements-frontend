@@ -4,7 +4,6 @@ import { FaChartLine, FaMapMarkedAlt, FaTrash, FaUserCircle } from "react-icons/
 import { useAuth } from "../utils/AuthContext";
 import { billingAPI, interviewAPI, prepPathAPI } from "../utils/api";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
-import { GENERAL_COMPANY_CATEGORIES } from "../utils/generalCompanyCategory.js";
 import PlatformEnhanceConfirmModal from "./platform/PlatformEnhanceConfirmModal.jsx";
 import {
   PageBackButton,
@@ -16,7 +15,7 @@ import {
 } from "./PageBackNav.jsx";
 
 const PLAN_LABELS = {
-  category: "Unlock one category",
+  category: "Unlock all company cards",
   prep_path: "PrepPath (10 / 30 days)",
   mocks: "AI mock interviews (10 / 30 days)",
   all_premium: "All premium features",
@@ -35,17 +34,9 @@ function formatExpiry(value) {
   });
 }
 
-function categoryLabel(categoryId) {
-  const id = String(categoryId || "").trim();
-  if (!id) return "";
-  return GENERAL_COMPANY_CATEGORIES.find((row) => row.id === id)?.label || id;
-}
-
 function planTitle(entitlement) {
   const planId = String(entitlement?.planId || "").trim();
-  const base = PLAN_LABELS[planId] || planId || "Paid plan";
-  const cat = categoryLabel(entitlement?.categoryId);
-  return cat ? `${base} · ${cat}` : base;
+  return PLAN_LABELS[planId] || planId || "Paid plan";
 }
 
 function buildUsageBreakdown({

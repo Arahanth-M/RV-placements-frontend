@@ -46,10 +46,10 @@ export const PUBLIC_PLAN_PRICES = [
       "First company in each category for full details, 1 AI mock interview of any company, 1 PrepPath plan, and 1 behavioural coach question.",
   },
   {
-    name: "Unlock one category",
-    price: "₹199 + 18% GST",
+    name: "Unlock all company cards",
+    price: "₹249 + 18% GST",
     detail:
-      "Company-card details for one category plus unlimited behavioural coach (up to 3 questions per hour). No AI mocks or PrepPath. One-time, 6 months. No auto-renew. GST added at checkout.",
+      "Company-card details for every company in every category, plus unlimited behavioural coach (up to 3 questions per hour). No AI mocks or PrepPath. One-time, 6 months. No auto-renew. GST added at checkout.",
   },
   {
     name: "PrepPath (10 / 30 days)",

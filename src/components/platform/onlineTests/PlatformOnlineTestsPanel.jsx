@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { platformOnlineTestAPI } from "../../../utils/api";
+import { platformMockTestAPI, platformOnlineTestAPI } from "../../../utils/api";
 import { apiErrorMessage, formatIst } from "../../onlineTest/onlineTestFormat.js";
 import PlatformEnhanceConfirmModal from "../PlatformEnhanceConfirmModal.jsx";
 import PlatformOnlineTestResults from "./PlatformOnlineTestResults.jsx";
+import PlatformMockTestResults from "./PlatformMockTestResults.jsx";
 
 function deleteWarning(test) {
   const lines = [
@@ -24,6 +25,7 @@ function deleteWarning(test) {
 
 const SECTIONS = [
   { key: "tests", label: "Tests" },
+  { key: "mocks", label: "Mock tests" },
   { key: "banks", label: "Question banks" },
 ];
 
@@ -72,6 +74,9 @@ function QuestionBanks({ banks }) {
         Until an editor is added, load them with{" "}
         <code>npm run online-tests:import-questions -- --file questions.json --bank &lt;tag&gt;</code> from the
         backend folder (add <code>--dry-run</code> to validate first). The script only inserts new questions.
+        The three practice mocks draw from <code>mock-cs-1</code>, <code>mock-cs-2</code>, and{" "}
+        <code>mock-cs-3</code>. Each of those banks needs at least 20 questions before students can start
+        that mock. Keep those questions distinct from hiring-test banks and company OA MCQs.
       </div>
       <div className="overflow-x-auto rounded-2xl border border-theme bg-theme-card">
         <table className="min-w-full text-left text-sm">
@@ -212,6 +217,7 @@ function EditWindowModal({ test, onClose, onSaved }) {
 export default function PlatformOnlineTestsPanel() {
   const [section, setSection] = useState("tests");
   const [tests, setTests] = useState([]);
+  const [mocks, setMocks] = useState([]);
   const [banks, setBanks] = useState([]);
   const [institutionNames, setInstitutionNames] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -226,17 +232,20 @@ export default function PlatformOnlineTestsPanel() {
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState("");
   const [resultsTestId, setResultsTestId] = useState("");
+  const [resultsMockId, setResultsMockId] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [t, b, n] = await Promise.all([
+      const [t, m, b, n] = await Promise.all([
         platformOnlineTestAPI.listTests(),
+        platformMockTestAPI.listTests(),
         platformOnlineTestAPI.listQuestionBanks(),
         platformOnlineTestAPI.listInstitutionNames(),
       ]);
       setTests(Array.isArray(t.data?.tests) ? t.data.tests : []);
+      setMocks(Array.isArray(m.data?.tests) ? m.data.tests : []);
       setBanks(Array.isArray(b.data?.banks) ? b.data.banks : []);
       setInstitutionNames(Array.isArray(n.data?.names) ? n.data.names : []);
     } catch (err) {
@@ -326,6 +335,24 @@ export default function PlatformOnlineTestsPanel() {
     );
   }
 
+  if (resultsMockId) {
+    return (
+      <div className="space-y-4">
+        <button
+          type="button"
+          onClick={() => {
+            setResultsMockId("");
+            void load();
+          }}
+          className="text-sm font-semibold text-theme-accent"
+        >
+          ← All mock tests
+        </button>
+        <PlatformMockTestResults testId={resultsMockId} />
+      </div>
+    );
+  }
+
   const selectedBank = banks.find((b) => b.bankTag === form.bankTag);
   const accessCodeInvalid = form.accessCode !== "" && !/^\d{6}$/.test(form.accessCode);
 
@@ -361,6 +388,78 @@ export default function PlatformOnlineTestsPanel() {
       {loading ? <p className="text-sm text-theme-secondary">Loading…</p> : null}
 
       {!loading && section === "banks" ? <QuestionBanks banks={banks} /> : null}
+
+      {!loading && section === "mocks" ? (
+        <div className="space-y-4">
+          <p className="text-sm text-theme-secondary">
+            These three practice mocks are fixed. Students see them in Student Corner once each bank has
+            20 questions. There is no create form and no shortlisting.
+          </p>
+          <div className="overflow-x-auto rounded-2xl border border-theme bg-theme-card">
+            <table className="min-w-full text-left text-sm">
+              <thead className="border-b border-theme text-xs uppercase tracking-wide text-theme-muted">
+                <tr>
+                  <th className="px-4 py-3">Mock</th>
+                  <th className="px-4 py-3">Bank</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Attempts</th>
+                  <th className="px-4 py-3" />
+                </tr>
+              </thead>
+              <tbody>
+                {mocks.length === 0 ? (
+                  <tr>
+                    <td className="px-4 py-4 text-theme-secondary" colSpan={5}>
+                      Mock tests have not been seeded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  mocks.map((t) => (
+                    <tr key={t.id} className="border-b border-theme/60 align-top last:border-0">
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-theme-primary">{t.title}</div>
+                        <div className="text-xs text-theme-secondary">
+                          {t.questionCount} of {t.bankSize} questions · {t.durationMinutes} minutes ·{" "}
+                          {t.maxViolations} violations max
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-theme-secondary">
+                        <div className="font-mono text-theme-primary">{t.bankTag}</div>
+                        <div>
+                          {t.bankCount} / {t.bankSize} imported
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            t.ready
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                              : "bg-theme-hero text-theme-muted"
+                          }`}
+                        >
+                          {t.ready ? "Ready" : "Waiting for questions"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 tabular-nums text-theme-secondary">
+                        {t.submittedCount} submitted / {t.attemptCount} started
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setResultsMockId(t.id)}
+                          className="rounded-lg bg-theme-accent px-3 py-1.5 text-xs font-semibold text-white"
+                        >
+                          Results
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
 
       {!loading && section === "tests" ? (
         <div className="space-y-4">

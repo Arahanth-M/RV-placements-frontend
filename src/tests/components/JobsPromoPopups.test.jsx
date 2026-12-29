@@ -71,7 +71,7 @@ describe("JobsPromoPopups", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await advance(1000);
-    expect(screen.getByText("₹199")).toBeInTheDocument();
+    expect(screen.getByText("₹249")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     await advance(TWO_MIN);
@@ -93,7 +93,7 @@ describe("JobsPromoPopups", () => {
     await advance(TWO_MIN);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await advance(FIVE_MIN - TWO_MIN);
-    expect(screen.getByText("₹199")).toBeInTheDocument();
+    expect(screen.getByText("₹249")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await advance(FIVE_MIN);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -140,10 +140,11 @@ describe("jobsPromo rules", () => {
   it("skips owned and outgrown plans", () => {
     expect(eligibleJobsPromoIds(null)).toEqual(["category", "mocks_or_prep_path", "all_premium"]);
     expect(eligibleJobsPromoIds(access())).toEqual(["category", "mocks_or_prep_path", "all_premium"]);
-    expect(eligibleJobsPromoIds(access({ planIds: ["category"], categories: { it: "2027-01-01" } }))).toEqual([
-      "mocks_or_prep_path",
-      "all_premium",
-    ]);
+    expect(
+      eligibleJobsPromoIds(
+        access({ planIds: ["category"], allCards: true, categories: { it: "2027-01-01" } })
+      )
+    ).toEqual(["mocks_or_prep_path", "all_premium"]);
     expect(eligibleJobsPromoIds(access({ planIds: ["prep_path"], allCards: true, prepPath: true }))).toEqual([
       "all_premium",
     ]);

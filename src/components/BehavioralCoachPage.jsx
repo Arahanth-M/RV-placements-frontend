@@ -560,7 +560,7 @@ export default function BehavioralCoachPage() {
     if (behavioralLocked) {
       if (freeTierUsed) {
         setPaywallMessage(
-          "Your free behavioural coach question has been used. Unlock one company category for unlimited coach practice."
+          "Your free behavioural coach question has been used. Unlock all company cards for unlimited coach practice."
         );
         setPaywallOpen(true);
       }
@@ -612,7 +612,7 @@ export default function BehavioralCoachPage() {
         setFreeBehavioralRemaining(0);
         setPaywallMessage(
           err?.response?.data?.error ||
-            "Your free behavioural coach question has been used. Unlock one company category for unlimited coach practice."
+            "Your free behavioural coach question has been used. Unlock all company cards for unlimited coach practice."
         );
         setPaywallOpen(true);
       }
@@ -698,7 +698,7 @@ export default function BehavioralCoachPage() {
         title="Unlock behavioural coach"
         message={
           paywallMessage ||
-          "Your free behavioural coach question has been used. Unlock one company category for unlimited coach practice."
+          "Your free behavioural coach question has been used. Unlock all company cards for unlimited coach practice."
         }
         pricingPath={appPath("/pricing")}
         feature="behavioral_coach"
@@ -815,7 +815,7 @@ export default function BehavioralCoachPage() {
                     type="button"
                     onClick={() => {
                       setPaywallMessage(
-                        "Your free behavioural coach question has been used. Unlock one company category for unlimited coach practice."
+                        "Your free behavioural coach question has been used. Unlock all company cards for unlimited coach practice."
                       );
                       setPaywallOpen(true);
                     }}

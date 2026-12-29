@@ -19,6 +19,8 @@ import { useAuth } from "../utils/AuthContext";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import {
   GENERAL_COMPANY_CATEGORIES,
+  firstGeneralCompanyIdsByCategory,
+  generalCardAccessUnlocksAllCards,
   groupCompaniesByGeneralCategory,
   isGeneralCompanyCardDetailLocked,
   locateGeneralCompanyCard,
@@ -114,7 +116,6 @@ export default function GeneralCompanyList() {
       : billingAccessCache.get(String(user?.userId ?? "")) || null;
   // Until access is known, don't show locks (avoids a flash for paid users).
   const accessLoaded = Boolean(currentAccess);
-  const teaserCompanyIds = currentAccess?.teaserCompanyIds || {};
   const cardAccess = currentAccess?.cardAccess || { allCards: false, categories: {} };
 
   const selectedCategory = parseGeneralCompanyCategoryParam(searchParams.get("category"));
@@ -173,11 +174,15 @@ export default function GeneralCompanyList() {
       try {
         const res = await billingAPI.getAccess();
         if (cancelled) return;
+        const categories = res.data?.summary?.categories || {};
         const data = {
           teaserCompanyIds: res.data?.teaserCompanyIds || {},
           cardAccess: {
-            allCards: Boolean(res.data?.summary?.allCards),
-            categories: res.data?.summary?.categories || {},
+            allCards: generalCardAccessUnlocksAllCards({
+              allCards: Boolean(res.data?.summary?.allCards),
+              categories,
+            }),
+            categories,
           },
         };
         billingAccessCache.set(String(user?.userId ?? ""), data);
@@ -280,6 +285,11 @@ export default function GeneralCompanyList() {
     }
     return map;
   }, [groupedCompanies]);
+
+  const teaserCompanyIds = useMemo(
+    () => firstGeneralCompanyIdsByCategory(companies),
+    [companies]
+  );
 
   const categoryLabelById = useMemo(
     () =>

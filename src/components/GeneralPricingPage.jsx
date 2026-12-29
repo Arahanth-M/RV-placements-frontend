@@ -4,7 +4,6 @@ import { FaCheck, FaCheckCircle, FaInfoCircle, FaTimes } from "react-icons/fa";
 import { billingAPI } from "../utils/api";
 import { useAuth } from "../utils/AuthContext";
 import { loadRazorpayCheckoutScript } from "../utils/loadRazorpay.js";
-import { GENERAL_COMPANY_CATEGORIES } from "../utils/generalCompanyCategory.js";
 import {
   FEATURE_CONSENT_COPY,
   FEATURE_CONSENT_IDS,
@@ -19,7 +18,6 @@ import {
   pageShellInnerClass,
   pageShellOuterClassCompact,
 } from "./PageBackNav.jsx";
-import ThemedSelect from "./ThemedSelect.jsx";
 import { PEER_SESSIONS_ENABLED } from "../utils/constants";
 
 const BILLING_CONSENT_COPY =
@@ -42,7 +40,7 @@ const COMPARISON_ROWS = [
     label: "Company-card details",
     hint: "Full details for each company",
     values: {
-      category: "One category",
+      category: "All categories",
       prep_path: "All categories",
       mocks: "All categories",
       all_premium: "All categories",
@@ -128,14 +126,13 @@ const PLAN_INFO_RAW = {
   },
   category: {
     includes: [
-      "Full company-card details for every company in the category you choose",
+      "Full company-card details for every company in every category",
       "Unlimited behavioural coach (up to 3 questions per hour)",
     ],
     excludes: [
       "AI mock interviews",
       "PrepPath",
       "Peer sessions",
-      "Companies in other categories",
     ],
   },
   prep_path: {
@@ -279,12 +276,7 @@ function formatExpiry(value) {
   }
 }
 
-function categoryLabel(categoryId) {
-  const id = String(categoryId || "").trim();
-  return GENERAL_COMPANY_CATEGORIES.find((row) => row.id === id)?.label || id;
-}
-
-function alreadyOwnsPlan(summary, planId, categoryId = "") {
+function alreadyOwnsPlan(summary, planId) {
   const id = String(planId || "").trim();
   if (id === "all_premium") {
     return Boolean(
@@ -296,21 +288,13 @@ function alreadyOwnsPlan(summary, planId, categoryId = "") {
   if (id === "prep_path") return Boolean(summary.prepPath);
   if (id === "mocks_prep") return Boolean(summary.mocks && summary.prepPath);
   if (id === "category") {
-    if (summary.allCards) return true;
-    const cat = String(categoryId || "").trim();
-    if (!cat) return false;
-    return Boolean(summary.categories?.[cat]);
+    return Boolean(summary.allCards) || Object.keys(summary.categories || {}).length > 0;
   }
   return false;
 }
 
-function paidPlanTitle(plan, entitlement) {
-  const name = plan?.name || "Paid plan";
-  if (plan?.id === "category" || entitlement?.categoryId) {
-    const label = categoryLabel(entitlement?.categoryId);
-    return label ? `${name} (${label})` : name;
-  }
-  return name;
+function paidPlanTitle(plan) {
+  return plan?.name || "Paid plan";
 }
 
 /** Continuous selected-column chrome. */
@@ -394,12 +378,10 @@ export default function GeneralPricingPage() {
   );
   const [searchParams] = useSearchParams();
   const feature = String(searchParams.get("feature") || "").trim();
-  const prefillCategory = String(searchParams.get("category") || "").trim();
 
   const [plans, setPlans] = useState([]);
   const [configured, setConfigured] = useState(false);
   const [access, setAccess] = useState(null);
-  const [categoryId, setCategoryId] = useState(prefillCategory);
   const [busyPlan, setBusyPlan] = useState("");
   const [paying, setPaying] = useState(false);
   const [checkoutPreview, setCheckoutPreview] = useState(null);
@@ -447,22 +429,6 @@ export default function GeneralPricingPage() {
 
   const summary = access?.summary || {};
 
-  const categoryOptions = useMemo(() => {
-    if (summary.allCards) return [];
-    return GENERAL_COMPANY_CATEGORIES.filter((row) => !summary.categories?.[row.id]).map(
-      (row) => ({ value: row.id, label: row.label })
-    );
-  }, [summary]);
-
-  useEffect(() => {
-    if (!categoryOptions.length) {
-      if (categoryId) setCategoryId("");
-      return;
-    }
-    const stillValid = categoryOptions.some((row) => row.value === categoryId);
-    if (!stillValid) setCategoryId(categoryOptions[0].value);
-  }, [categoryOptions, categoryId]);
-
   const displayPlans = useMemo(
     () =>
       PLAN_ORDER.map((id) => plans.find((plan) => plan.id === id)).filter(Boolean),
@@ -471,12 +437,9 @@ export default function GeneralPricingPage() {
 
   const shopPlans = useMemo(() => {
     return displayPlans.filter((plan) => {
-      if (plan.id === "category") {
-        return !summary.allCards && categoryOptions.length > 0;
-      }
-      return !alreadyOwnsPlan(summary, plan.id, categoryId);
+      return !alreadyOwnsPlan(summary, plan.id);
     });
-  }, [displayPlans, summary, categoryId, categoryOptions]);
+  }, [displayPlans, summary]);
 
   useEffect(() => {
     if (!displayPlans.length) {
@@ -520,7 +483,7 @@ export default function GeneralPricingPage() {
           planId: row.planId,
           categoryId: row.categoryId || "",
           expiresAt: row.expiresAt,
-          title: paidPlanTitle(plan, row),
+          title: paidPlanTitle(plan),
           description: plan?.description || "Active for 6 months.",
         });
       }
@@ -544,15 +507,10 @@ export default function GeneralPricingPage() {
       setError("Payments are not configured yet. Add Razorpay keys on the server.");
       return;
     }
-    if (plan.requiresCategory && !categoryId) {
-      setError("Pick a category to unlock.");
-      return;
-    }
     setBusyPlan(plan.id);
     try {
       const quoteRes = await billingAPI.quote({
         planId: plan.id,
-        categoryId: plan.requiresCategory ? categoryId : undefined,
       });
       const quote = quoteRes.data?.quote;
       if (!quote || Number(quote.payableInr) <= 0) {
@@ -564,7 +522,6 @@ export default function GeneralPricingPage() {
       setFeatureConsentError("");
       setCheckoutPreview({
         plan,
-        categoryId: plan.requiresCategory ? categoryId : "",
         quote,
       });
     } catch (err) {
@@ -582,13 +539,12 @@ export default function GeneralPricingPage() {
       if (!ok) return;
     }
 
-    const { plan, categoryId: previewCategoryId, quote } = checkoutPreview;
+    const { plan, quote } = checkoutPreview;
     setPaying(true);
     setError("");
     try {
       const orderRes = await billingAPI.createOrder({
         planId: plan.id,
-        categoryId: plan.requiresCategory ? previewCategoryId : undefined,
       });
       const Razorpay = await loadRazorpayCheckoutScript();
       const payload = orderRes.data;
@@ -617,7 +573,7 @@ export default function GeneralPricingPage() {
           },
           notes: {
             planId: plan.id,
-            categoryId: plan.requiresCategory ? previewCategoryId : "",
+            categoryId: "",
             baseInr: baseInr != null ? String(baseInr) : "",
             gstInr: gstInr != null ? String(gstInr) : "",
             gstRate: order.gstRate != null ? String(order.gstRate) : "0.18",
@@ -674,7 +630,7 @@ export default function GeneralPricingPage() {
           <PageBackButton onClick={() => navigate(-1)} label="Back" />
         </PageBackNavRow>
 
-        <PageHeroHeader subtitle="Pick one category, or unlock everything for 6 months.">
+        <PageHeroHeader subtitle="Unlock every company card, or add PrepPath and AI mocks, for 6 months.">
           Choose the plan that fits you best
         </PageHeroHeader>
 
@@ -758,12 +714,8 @@ export default function GeneralPricingPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {displayPlans.map((plan) => {
-                  const owned = alreadyOwnsPlan(summary, plan.id, categoryId);
-                  const canBuyCategory =
-                    plan.id !== "category" ||
-                    (!summary.allCards && categoryOptions.length > 0);
-                  const buyDisabled =
-                    owned || !canBuyCategory || Boolean(busyPlan) || paying;
+                  const owned = alreadyOwnsPlan(summary, plan.id);
+                  const buyDisabled = owned || Boolean(busyPlan) || paying;
                   const isBest = plan.id === "all_premium";
                   const isSelected = selectedPlanId === plan.id;
 
@@ -807,25 +759,6 @@ export default function GeneralPricingPage() {
                       <p className="min-h-[2.75rem] text-sm leading-relaxed text-theme-secondary">
                         {plan.description}
                       </p>
-                      {plan.requiresCategory && canBuyCategory && !owned ? (
-                        <div
-                          className="mt-4"
-                          onClick={(event) => event.stopPropagation()}
-                          onKeyDown={(event) => event.stopPropagation()}
-                        >
-                          <label className="mb-1.5 block text-xs font-medium text-theme-secondary">
-                            Choose a category
-                          </label>
-                          <ThemedSelect
-                            value={categoryId}
-                            options={categoryOptions}
-                            onChange={setCategoryId}
-                            placeholder="Select a category"
-                            ariaLabel="Choose a category"
-                            triggerSurface="card"
-                          />
-                        </div>
-                      ) : null}
                       <div className="mt-auto pt-5">
                         <p className="text-3xl font-semibold tracking-tight text-theme-primary">
                           ₹{plan.priceInr}
@@ -997,9 +930,6 @@ export default function GeneralPricingPage() {
               </h3>
               <p className="mt-1 text-xs text-theme-secondary sm:text-sm">
                 {checkoutPreview.plan?.name}
-                {checkoutPreview.plan?.requiresCategory && checkoutPreview.categoryId
-                  ? ` · ${categoryLabel(checkoutPreview.categoryId)}`
-                  : ""}
               </p>
               <dl className="mt-4 space-y-2.5 text-sm sm:mt-5">
                 <div className="flex items-center justify-between gap-4">

@@ -37,7 +37,7 @@ function answersById(list) {
   return map;
 }
 
-export default function OnlineTestRunner({ testId, title, initial, onSubmitted }) {
+export default function OnlineTestRunner({ testId, title, initial, onSubmitted, api = onlineTestAPI }) {
   const { setIsInterviewLocked } = useInterviewLock();
   const { theme, toggleTheme } = useTheme();
   const questions = initial.questions;
@@ -107,7 +107,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
       inflightRef.current.add(questionId);
       setSaveState("saving");
       try {
-        await onlineTestAPI.saveAnswer(testId, questionId, body);
+        await api.saveAnswer(testId, questionId, body);
         inflightRef.current.delete(questionId);
         if (pendingRef.current.has(questionId)) {
           void flush(questionId);
@@ -132,7 +132,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
         }, 2000);
       }
     },
-    [testId, finish, refreshSaveState]
+    [testId, finish, refreshSaveState, api]
   );
 
   const flushAll = useCallback(() => {
@@ -200,13 +200,13 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
       if (left <= 0 && !finishedRef.current) {
         clearInterval(id);
         settleSaves()
-          .then(() => onlineTestAPI.submit(testId))
+          .then(() => api.submit(testId))
           .catch(() => {})
           .finally(() => void finish("time_up"));
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [testId, finish, flushAll, settleSaves]);
+  }, [testId, finish, flushAll, settleSaves, api]);
 
   // ---- proctoring: one recorded violation per time the candidate leaves ----
   const reportViolation = useCallback(
@@ -218,7 +218,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
       await settleSaves();
       if (finishedRef.current) return;
       try {
-        const { data } = await onlineTestAPI.recordViolation(testId, {
+        const { data } = await api.recordViolation(testId, {
           type,
           detail: navigator.userAgent.slice(0, 200),
         });
@@ -229,7 +229,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
         if (err?.response?.status === 404) void finish(TEST_WITHDRAWN);
       }
     },
-    [testId, finish, settleSaves]
+    [testId, finish, settleSaves, api]
   );
 
   /**
@@ -341,7 +341,7 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted }
     if (finishedRef.current) return;
     setSubmitStep("submitting");
     try {
-      const { data } = await onlineTestAPI.submit(testId);
+      const { data } = await api.submit(testId);
       void finish(data?.submitReason || "manual");
     } catch (err) {
       if (err?.response?.status === 404) {

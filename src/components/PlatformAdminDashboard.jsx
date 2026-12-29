@@ -48,7 +48,7 @@ const ONBOARDING_STATUSES = [
   "onboarded",
 ];
 const PLAN_LABELS = {
-  category: "Unlock one category",
+  category: "Unlock all company cards",
   prep_path: "PrepPath (10 / 30 days)",
   mocks: "AI mock interviews (10 / 30 days)",
   all_premium: "All premium features",
@@ -243,7 +243,7 @@ export default function PlatformAdminDashboard() {
       {
         key: "online-tests",
         title: "Online tests",
-        description: "Schedule MCQ hiring tests for an institution, rank and shortlist candidates.",
+        description: "Schedule MCQ hiring tests, review the three CS mock tests, and shortlist hiring candidates.",
         cta: "Manage tests",
         accent: "border-l-blue-500",
         ctaColor: "text-blue-600",

@@ -211,12 +211,24 @@ function InterviewTab({
   const [likeOverride, setLikeOverride] = useState({});
   const [likePendingKey, setLikePendingKey] = useState("");
   const [likeError, setLikeError] = useState("");
+  const [doneQuestionIds, setDoneQuestionIds] = useState(() => new Set());
+  const [progressPendingId, setProgressPendingId] = useState("");
+  const [progressError, setProgressError] = useState("");
   const contributionRoleKeyRef = useRef("");
 
   useEffect(() => {
     setLikeOverride({});
     setLikeError("");
+    setProgressError("");
+    setProgressPendingId("");
   }, [company?._id]);
+
+  useEffect(() => {
+    const ids = Array.isArray(company?.myInterviewProgress?.doneQuestionIds)
+      ? company.myInterviewProgress.doneQuestionIds
+      : [];
+    setDoneQuestionIds(new Set(ids.map((id) => String(id))));
+  }, [company?._id, company?.myInterviewProgress]);
 
   useEffect(() => {
     if (!isGeneral || !company?._id) {
@@ -1138,6 +1150,47 @@ function InterviewTab({
     return itemMatchesPrepRoleTab(process?.prepRoleKey, effectiveExperiencePrepRoleKey);
   };
   const visibleInterviewProcess = interviewProcess.filter(experienceVisible);
+  const canTrackInterviewProgress = isGeneral && !isAdmin;
+  const interviewQuestionIds = Array.isArray(company?.interviewQuestions_id)
+    ? company.interviewQuestions_id
+    : [];
+  const interviewProgressTotal = interviewQuestionIds.filter((id) => String(id || "").trim()).length;
+  const interviewProgressDone = interviewQuestionIds.filter((id) =>
+    doneQuestionIds.has(String(id || ""))
+  ).length;
+  const interviewProgressPercent =
+    interviewProgressTotal > 0
+      ? Math.round((interviewProgressDone / interviewProgressTotal) * 100)
+      : 0;
+
+  const handleToggleInterviewDone = async (questionId, nextDone) => {
+    const id = String(questionId || "").trim();
+    if (!canTrackInterviewProgress || !company?._id || !id || progressPendingId) return;
+    setProgressPendingId(id);
+    setProgressError("");
+    const previous = new Set(doneQuestionIds);
+    setDoneQuestionIds((prev) => {
+      const next = new Set(prev);
+      if (nextDone) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    try {
+      const res = await companyAPI.setInterviewQuestionProgress(company._id, {
+        questionId: id,
+        done: nextDone,
+      });
+      const saved = Array.isArray(res?.data?.doneQuestionIds) ? res.data.doneQuestionIds : null;
+      if (saved) setDoneQuestionIds(new Set(saved.map((value) => String(value))));
+    } catch (error) {
+      setDoneQuestionIds(previous);
+      setProgressError(
+        error?.response?.data?.error || "Could not save progress. Try again."
+      );
+    } finally {
+      setProgressPendingId("");
+    }
+  };
 
   useEffect(() => {
     // An exact question id (from an admin report link) wins over text matching.
@@ -1206,7 +1259,7 @@ function InterviewTab({
       {showQuestionsSection && !roleSwitching ? (
       <div className="bg-slate-900/70 backdrop-blur border border-slate-800 rounded-xl p-4 sm:p-6">
         <h2 className="text-lg sm:text-xl font-semibold text-indigo-400 mb-3 sm:mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <span className="shrink-0">Interview Questions</span>
+          <span className="min-w-0">Interview Questions</span>
           <button
             type="button"
             data-tour="company-add-interview-question"
@@ -1222,6 +1275,43 @@ function InterviewTab({
             <span>Add Interview Question</span>
           </button>
         </h2>
+        {canTrackInterviewProgress && interviewProgressTotal > 0 ? (
+          <div
+            className="mb-3 sm:mb-4 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-800/40 px-3 py-2.5 sm:px-4"
+            data-testid="interview-progress-panel"
+          >
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <p
+                className="text-xs sm:text-sm font-medium text-slate-200 tabular-nums"
+                data-testid="interview-progress-summary"
+              >
+                You: {interviewProgressDone} / {interviewProgressTotal} done
+              </p>
+              <p className="text-xs sm:text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                {interviewProgressPercent}%
+              </p>
+            </div>
+            <div
+              className="h-2 w-full overflow-hidden rounded-full bg-slate-700/70"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={interviewProgressPercent}
+              aria-label="Interview questions completed"
+              data-testid="interview-progress-bar"
+            >
+              <div
+                className="h-full rounded-full bg-emerald-600 transition-[width] duration-300 ease-out dark:bg-emerald-400"
+                style={{ width: `${interviewProgressPercent}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
+        {progressError ? (
+          <p className="mb-3 text-sm text-rose-600 dark:text-rose-300" role="alert">
+            {progressError}
+          </p>
+        ) : null}
         {visibleInterviewQuestionCount > 0 ? (
           <div className="space-y-3 sm:space-y-4">
             {interviewQuestions.map((q, index) => {
@@ -1249,11 +1339,17 @@ function InterviewTab({
                     onClick={() => handleQuestionToggle(index)}
                     className="flex-1 text-left px-3 py-3 sm:px-4 sm:py-3 font-semibold text-slate-200 flex justify-between items-center min-w-0 gap-2 text-sm sm:text-base"
                   >
-                    <span className="inline-flex items-center gap-2 min-w-0">
+                    <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="truncate">Question {displayNumber}</span>
                       {isCodingQuestionKind(interviewQuestionKinds[index]) ? (
                         <span className="shrink-0 rounded-md border border-blue-700/50 bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-800 dark:border-blue-400/50 dark:bg-blue-500/20 dark:text-blue-200">
                           DSA
+                        </span>
+                      ) : null}
+                      {canTrackInterviewProgress &&
+                      doneQuestionIds.has(String(interviewQuestionIds[index] || "")) ? (
+                        <span className="shrink-0 rounded-md border border-emerald-700/40 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200">
+                          Done
                         </span>
                       ) : null}
                     </span>
@@ -1302,6 +1398,37 @@ function InterviewTab({
                 {openIndexQ === index && (
                   <div className="px-3 pb-4 sm:px-4 text-slate-300 text-sm sm:text-base leading-7 sm:leading-relaxed space-y-4 break-words whitespace-pre-wrap">
                     <p className="min-w-0">{q}</p>
+                    {canTrackInterviewProgress && interviewQuestionIds[index] ? (
+                      <div>
+                        <button
+                          type="button"
+                          data-testid={`interview-mark-done-${interviewQuestionIds[index]}`}
+                          disabled={progressPendingId === String(interviewQuestionIds[index])}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            const questionId = String(interviewQuestionIds[index]);
+                            handleToggleInterviewDone(
+                              questionId,
+                              !doneQuestionIds.has(questionId)
+                            );
+                          }}
+                          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition-colors disabled:opacity-60 sm:w-auto sm:py-1.5 sm:text-sm ${
+                            doneQuestionIds.has(String(interviewQuestionIds[index]))
+                              ? "border-emerald-700/50 bg-emerald-100 text-emerald-900 hover:bg-emerald-200 dark:border-emerald-400/60 dark:bg-emerald-500/20 dark:text-emerald-100 dark:hover:bg-emerald-500/30"
+                              : "border-indigo-300 bg-indigo-50 text-indigo-800 hover:border-indigo-500 hover:bg-indigo-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:text-white"
+                          }`}
+                        >
+                          {doneQuestionIds.has(String(interviewQuestionIds[index])) ? (
+                            <>
+                              <FaCheck className="h-3 w-3 shrink-0" aria-hidden />
+                              <span className="truncate">Done · click to undo</span>
+                            </>
+                          ) : (
+                            "Mark as done"
+                          )}
+                        </button>
+                      </div>
+                    ) : null}
 
                     {isAdmin && isGeneral ? (
                       <PlatformQuestionEnhanceBar
