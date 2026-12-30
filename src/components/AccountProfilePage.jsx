@@ -393,15 +393,20 @@ export default function AccountProfilePage() {
                   {loading ? "Loading…" : error ? "Unavailable" : planSummary}
                 </dd>
                 {!loading && !error && activePlans.length > 0 ? (
-                  <ul className="mt-3 space-y-1.5 text-xs text-theme-secondary">
-                    {activePlans.map((plan) => (
-                      <li key={`${plan.id || plan.planId}:${plan.categoryId || ""}`}>
-                        {plan.title}
-                        {plan.startsLabel ? ` · from ${plan.startsLabel}` : ""}
-                        {plan.expiresLabel ? ` · until ${plan.expiresLabel}` : ""}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <ul className="mt-3 space-y-1.5 text-xs text-theme-secondary">
+                      {activePlans.map((plan) => (
+                        <li key={`${plan.id || plan.planId}:${plan.categoryId || ""}`}>
+                          {plan.title}
+                          {plan.startsLabel ? ` · from ${plan.startsLabel}` : ""}
+                          {plan.expiresLabel ? ` · until ${plan.expiresLabel}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-xs text-theme-secondary">
+                      Paid accounts: 3 sign-ins per 24 hours.
+                    </p>
+                  </>
                 ) : null}
                 {!loading && !error && !activePlans.length && !access?.isTestEmail ? (
                   <p className="mt-2 text-xs text-theme-secondary">

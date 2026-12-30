@@ -60,12 +60,22 @@ function GeneralFeatureGuide({ showResumeBuilder }) {
 
       <ManualSection title="What you see on a company page">
         <p>
-          Each company page gathers how interviews usually run and what others were asked —
-          including{" "}
-          <strong className="text-theme-primary">interview rounds</strong>,{" "}
-          <strong className="text-theme-primary">past questions</strong>, and{" "}
-          <strong className="text-theme-primary">experiences</strong> shared by students. Use
-          it to understand the process before you interview or contribute your own notes.
+          Each company page gathers how interviews usually run and what others were asked.
+          Tabs include{" "}
+          <strong className="text-theme-primary">About</strong>,{" "}
+          <strong className="text-theme-primary">OA Questions</strong>,{" "}
+          <strong className="text-theme-primary">Coding</strong>,{" "}
+          <strong className="text-theme-primary">Interview Questions</strong>,{" "}
+          <strong className="text-theme-primary">Interview Experience</strong>,{" "}
+          <strong className="text-theme-primary">Internship Experience</strong>,{" "}
+          <strong className="text-theme-primary">Must Do Topics</strong>,{" "}
+          <strong className="text-theme-primary">Quick Links</strong>, and{" "}
+          <strong className="text-theme-primary">Connect with Company</strong>. Bookmark questions
+          or experiences, or report a problem on a question. Some tabs need a plan from{" "}
+          <strong className="text-theme-primary">Pricing</strong>. Connect with Company lets you
+          ask to be introduced to people who work or previously worked at that company. Tick the
+          consent box, then send one request per month. We will help you connect and notify you
+          over mail.
         </p>
       </ManualSection>
 
@@ -124,8 +134,16 @@ function GeneralFeatureGuide({ showResumeBuilder }) {
             Daily and weekly DSA practice challenges scored on the platform. Run your solution,
             then submit to see visible and hidden tests.
           </FeatureItem>
+          <FeatureItem name="Take online test">
+            Sit timed MCQ tests used by hiring teams, plus practice mock tests. Start or resume
+            a test in its window, then review your score after you submit.
+          </FeatureItem>
+          <FeatureItem name="Apply for Jobs">
+            Browse public job and internship listings from the header. Search and filter by
+            level, then open a listing to apply on the original site.
+          </FeatureItem>
           <FeatureItem name="Drive calendar">
-            Log campus visits, deadlines, and eligibility checklists yourself. Set reminder
+            Log visits, deadlines, and eligibility checklists yourself. Set reminder
             timing and channel so you stay on top of upcoming drives.
           </FeatureItem>
           <FeatureItem name="PrepPath">
@@ -154,11 +172,25 @@ function GeneralFeatureGuide({ showResumeBuilder }) {
       <ManualSection title="Account">
         <div className="space-y-5">
           <FeatureItem name="Profile">
-            View and update your student profile details used across the platform.
+            View and update your student profile details used across the platform. If you have a
+            paid plan, View Profile also shows that paid accounts are limited to 3 sign-ins per
+            24 hours.
           </FeatureItem>
           <FeatureItem name="My submissions">
             Track experiences, questions, and other contributions you have submitted, including
             review status.
+          </FeatureItem>
+          <FeatureItem name="Bookmarked questions">
+            Open saved OA questions, interview questions, and experiences from the account
+            menu, then jump back to the company page.
+          </FeatureItem>
+          <FeatureItem name="Reported questions">
+            Track questions you reported from a company page, including whether a report is
+            still under review or resolved.
+          </FeatureItem>
+          <FeatureItem name="Feedback">
+            Share product feedback from the header feedback button. The form opens so the
+            team can follow up.
           </FeatureItem>
         </div>
       </ManualSection>
@@ -178,7 +210,9 @@ function CampusFeatureGuide({ showResumeBuilder }) {
           <strong className="text-theme-primary">Internships Only</strong>, and{" "}
           <strong className="text-theme-primary">Off-Campus Opportunities</strong>. You can also
           review year-wise placement statistics tables. Pick a category or year, then open
-          individual company cards.
+          individual company cards. Home also links to{" "}
+          <strong className="text-theme-primary">General Stats</strong> for year-wise
+          placement dashboards.
         </p>
       </ManualSection>
 
@@ -187,10 +221,20 @@ function CampusFeatureGuide({ showResumeBuilder }) {
       <ManualSection title="What you see on a company page">
         <p>
           After you select a company, review how interviews are structured and what others were
-          asked — including{" "}
-          <strong className="text-theme-primary">interview rounds</strong>,{" "}
-          <strong className="text-theme-primary">questions</strong> from past processes, and{" "}
-          <strong className="text-theme-primary">experiences</strong> shared by placed students.
+          asked. Tabs include{" "}
+          <strong className="text-theme-primary">About</strong>,{" "}
+          <strong className="text-theme-primary">Roles & Info</strong>,{" "}
+          <strong className="text-theme-primary">Stats</strong>,{" "}
+          <strong className="text-theme-primary">Recruitment Process</strong>,{" "}
+          <strong className="text-theme-primary">OA Questions</strong>,{" "}
+          <strong className="text-theme-primary">Coding</strong>,{" "}
+          <strong className="text-theme-primary">Interview Experience</strong>,{" "}
+          <strong className="text-theme-primary">Internship Experience</strong>,{" "}
+          <strong className="text-theme-primary">Must Do Topics</strong>, and{" "}
+          <strong className="text-theme-primary">Off-Campus Questions</strong> when those
+          questions exist. CS companies can also start an AI mock from the company page. Use{" "}
+          <strong className="text-theme-primary">Request more details</strong> if eligibility,
+          roles, or visit info is missing.
         </p>
       </ManualSection>
 
@@ -214,7 +258,10 @@ function CampusFeatureGuide({ showResumeBuilder }) {
         <p>
           Practise with structured AI mock interviews that draw from a{" "}
           <strong className="text-theme-primary">curated pool of real questions</strong> submitted
-          by placed students — so practice stays company-specific and realistic.
+          by placed students — so practice stays company-specific and realistic. From the hub
+          you can run a session, review{" "}
+          <strong className="text-theme-primary">My Interviews</strong>, and check performance
+          analytics.
         </p>
       </ManualSection>
 
@@ -241,6 +288,28 @@ function CampusFeatureGuide({ showResumeBuilder }) {
           ) : null}
           <FeatureItem name="Leaderboard">
             See how you rank against peers on practice and engagement metrics.
+          </FeatureItem>
+          <FeatureItem name="Events">
+            Browse campus events, workshops, and announcements from the header. Search and
+            filter, then register or track events you care about.
+          </FeatureItem>
+          <FeatureItem name="Feedback">
+            Share product feedback from the header feedback button. The form opens so the
+            team can follow up.
+          </FeatureItem>
+        </div>
+      </ManualSection>
+
+      <hr className="my-8 border-theme" />
+
+      <ManualSection title="Account">
+        <div className="space-y-5">
+          <FeatureItem name="Profile">
+            View and update your student profile details used across the platform.
+          </FeatureItem>
+          <FeatureItem name="My submissions">
+            Track experiences, questions, and other contributions you have submitted, including
+            review status.
           </FeatureItem>
         </div>
       </ManualSection>
@@ -277,7 +346,7 @@ function UserManual() {
             <p className="mt-4 text-sm leading-relaxed text-theme-secondary sm:text-base">
               A short guide to what each feature does
               {isGeneral
-                ? " on the general platform"
+                ? " on the general dashboard"
                 : " on the campus platform"}
               . Open any item from{" "}
               <strong className="text-theme-primary">Student Corner</strong> in the header to
@@ -303,7 +372,8 @@ function UserManual() {
                 Sign up or log in securely. Once you are signed in,{" "}
                 <strong className="text-theme-primary">authenticated sessions</strong> unlock
                 student features such as company pages, submissions, and AI interviews. Use the
-                header for navigation, theme (light/dark), and notifications.
+                header for navigation and theme (light/dark). Paid accounts can sign in 3 times
+                in 24 hours on the same email. Free-trial accounts do not have this limit.
               </p>
             </ManualSection>
 

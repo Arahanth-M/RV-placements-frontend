@@ -100,6 +100,11 @@ export default function PrivacyNoticeContent({ embed = false }) {
             name, email domain, and college name you provide.
           </li>
           <li>
+            <strong className="font-semibold text-theme-primary">Connect with Company requests:</strong>{" "}
+            if you ask to be introduced to people at a company — your name, email, the company,
+            the time of the request, and a record that you consented to this sharing.
+          </li>
+          <li>
             <strong className="font-semibold text-theme-primary">Technical data:</strong> IP address,
             browser/device type, and cookies or similar technology needed to keep you signed in,
             secure the service, and measure product use.
@@ -143,6 +148,12 @@ export default function PrivacyNoticeContent({ embed = false }) {
           <li>
             <strong className="font-semibold text-theme-primary">College interest:</strong> record
             that you want the platform at your college and follow up on onboarding interest.
+          </li>
+          <li>
+            <strong className="font-semibold text-theme-primary">Connect with Company:</strong> if
+            you opt in on a company page, we may share your name and email with people who work
+            or previously worked at that company so platform admins can try to introduce you. We
+            do this only after you tick the consent box for that request.
           </li>
           <li>
             <strong className="font-semibold text-theme-primary">Legal compliance:</strong> meet tax,
@@ -243,6 +254,12 @@ export default function PrivacyNoticeContent({ embed = false }) {
           under their own terms where they act as independent controllers for their services.
         </p>
         <p>
+          If you send a Connect with Company request and tick the consent box, platform admins may
+          share your name and email with people who work or previously worked at the company you
+          asked about, so they can try to introduce you. That sharing happens only for the request
+          you submitted.
+        </p>
+        <p>
           We may disclose data if required by law, regulation, or a lawful request from a competent
           authority, or to protect the rights, safety, and integrity of users and the platform.
         </p>
@@ -283,6 +300,11 @@ export default function PrivacyNoticeContent({ embed = false }) {
             <strong className="font-semibold text-theme-primary">Blocked-login / college interest records:</strong>{" "}
             typically up to about 30 days, after which they are automatically removed where that
             retention applies.
+          </li>
+          <li>
+            <strong className="font-semibold text-theme-primary">Connect with Company requests:</strong>{" "}
+            while your account is active, so platform admins can follow up, then deleted when you
+            close the account.
           </li>
           <li>
             <strong className="font-semibold text-theme-primary">Security / access logs:</strong> for

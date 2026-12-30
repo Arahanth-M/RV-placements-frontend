@@ -21,6 +21,7 @@ import ThemedSelect from "./ThemedSelect.jsx";
 import PlatformRuntimeSecretsPanel from "./PlatformRuntimeSecretsPanel.jsx";
 import PlatformAddCompanyPanel from "./platform/PlatformAddCompanyPanel.jsx";
 import PlatformQuestionReportsPanel from "./platform/PlatformQuestionReportsPanel.jsx";
+import PlatformConnectRequestsPanel from "./platform/PlatformConnectRequestsPanel.jsx";
 import TestEmailPanel from "./TestEmailPanel.jsx";
 import ManageLoginDomainsPanel from "./ManageLoginDomainsPanel.jsx";
 import PlatformOnlineTestsPanel from "./platform/onlineTests/PlatformOnlineTestsPanel.jsx";
@@ -31,6 +32,7 @@ const TAB_KEYS = new Set([
   "visitors",
   "submissions",
   "question-reports",
+  "connect-requests",
   "onboarding",
   "billing",
   "campus",
@@ -137,6 +139,7 @@ function emptyStats() {
     platformMockSessions: 0,
     prepPathPlans: 0,
     openQuestionReports: 0,
+    connectRequests: 0,
   };
 }
 
@@ -286,6 +289,16 @@ export default function PlatformAdminDashboard() {
         badgeLabel: "open",
       },
       {
+        key: "connect-requests",
+        title: "Connect requests",
+        description: "Students who asked to be introduced to people at a company.",
+        cta: "View requests",
+        accent: "border-l-cyan-500",
+        ctaColor: "text-cyan-600",
+        badge: stats.connectRequests,
+        badgeLabel: "requests",
+      },
+      {
         key: "onboarding",
         title: "Campus onboarding inbox",
         description: "Demo and full onboarding requests from /onboard.",
@@ -329,7 +342,7 @@ export default function PlatformAdminDashboard() {
         ctaColor: "text-slate-500",
       },
     ],
-    [stats.pendingSubmissions, stats.onboardingOpen, stats.openQuestionReports]
+    [stats.pendingSubmissions, stats.onboardingOpen, stats.openQuestionReports, stats.connectRequests]
   );
 
   return (
@@ -419,6 +432,10 @@ export default function PlatformAdminDashboard() {
 
         {!loading && !error && activeTab === "question-reports" ? (
           <PlatformQuestionReportsPanel onCountsChanged={() => void refresh(setRefreshing)} />
+        ) : null}
+
+        {!loading && !error && activeTab === "connect-requests" ? (
+          <PlatformConnectRequestsPanel />
         ) : null}
 
         {!loading && !error && activeTab === "onboarding" ? (

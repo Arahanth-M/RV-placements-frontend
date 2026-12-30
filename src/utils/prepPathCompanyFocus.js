@@ -26,6 +26,7 @@ export const COMPANY_DETAIL_TABS = new Set([
   "internship",
   "mustdo",
   "quicklinks",
+  "connect",
   "offcampus",
   "aiinterview",
 ]);

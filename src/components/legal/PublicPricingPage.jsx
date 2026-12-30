@@ -51,6 +51,10 @@ export default function PublicPricingPage() {
           )}
         </p>
         <p>
+          Paid accounts are limited to 3 successful sign-ins in any 24-hour period on the same
+          email.
+        </p>
+        <p>
           Questions:{" "}
           <a className="text-theme-accent underline" href={`mailto:${PLATFORM_CONTACT_EMAIL}`}>
             {PLATFORM_CONTACT_EMAIL}

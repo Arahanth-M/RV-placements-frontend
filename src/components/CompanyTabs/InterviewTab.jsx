@@ -156,6 +156,7 @@ import {
 import QuestionReportButton from "../QuestionReportButton.jsx";
 import BookmarkButton from "../BookmarkButton.jsx";
 import { bookmarkIdFromCompany } from "../../utils/contentBookmark.js";
+import { displayExperienceLikeCount } from "../../utils/experienceLikeDisplay.js";
 
 function questionTextIsPresent(value) {
   return String(value ?? "").trim().length > 0;
@@ -174,6 +175,8 @@ function InterviewTab({
   focusQuestionId = "",
   /** General platform: `"questions"` | `"experience"`; college: null (both). */
   generalSection = null,
+  /** Platform admins see stored like counts; students see a boosted display count. */
+  showRealExperienceLikes = false,
 }) {
   const showQuestionsSection =
     generalSection == null || generalSection === "questions";
@@ -1623,6 +1626,11 @@ function InterviewTab({
                 likeCount: process.likeCount,
                 likedByMe: process.likedByMe,
               };
+              const displayedLikeCount = displayExperienceLikeCount({
+                experienceKey,
+                realLikeCount: like.likeCount,
+                showRealLikes: showRealExperienceLikes,
+              });
 
               return (
                 <div
@@ -1641,7 +1649,7 @@ function InterviewTab({
                   forceExpanded={focusedProcessIndex === index}
                   variant="dark"
                   showContributor={false}
-                  likeCount={like.likeCount}
+                  likeCount={displayedLikeCount}
                   likedByMe={like.likedByMe === true}
                   likePending={likePendingKey === experienceKey}
                   onLike={

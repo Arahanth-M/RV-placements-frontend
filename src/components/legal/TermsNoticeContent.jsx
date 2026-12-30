@@ -105,6 +105,11 @@ export default function TermsNoticeContent({ embed = false }) {
           suspend or close accounts that are shared, automated, abusive, or used to scrape or
           redistribute content.
         </p>
+        <p>
+          Paid accounts are limited to 3 successful sign-ins in any 24-hour period on the same
+          email. Free-trial accounts are not subject to this sign-in limit. After the limit is
+          reached, further sign-ins on that email are blocked until the 24-hour window ends.
+        </p>
       </LegalSection>
 
       <LegalSection title="User responsibilities">
@@ -148,7 +153,8 @@ export default function TermsNoticeContent({ embed = false }) {
           page. Listed plan amounts are base prices; 18% GST is added at checkout and shown in
           the payment breakdown. Payments are processed by Razorpay.
           Access starts after Razorpay confirms a successful payment. Failed, cancelled, or
-          incomplete checkouts do not create access.
+          incomplete checkouts do not create access. Paid accounts are limited to 3 successful
+          sign-ins in any 24-hour period on the same email.
         </p>
       </LegalSection>
 

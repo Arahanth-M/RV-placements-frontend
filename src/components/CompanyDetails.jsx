@@ -56,6 +56,7 @@ import AiInterviewExploreButton from "./AiInterviewExploreButton";
 import InternshipTab from "./CompanyTabs/InternshipTab";
 import StatsTab from "./CompanyTabs/StatsTab";
 import QuickLinksTab from "./CompanyTabs/QuickLinksTab";
+import ConnectWithCompanyTab from "./CompanyTabs/ConnectWithCompanyTab";
 import { TOUR_PREPARE_EVENT } from "../utils/productTourEvents";
 import {
   DEFAULT_PLACEMENT_DETAIL_YEAR,
@@ -958,6 +959,7 @@ function CompanyDetails() {
           : []),
         { id: "mustdo", label: "Must Do Topics" },
         { id: "quicklinks", label: "Quick Links" },
+        { id: "connect", label: "Connect with Company" },
       ]
     : [
     { id: "about", label: "About" },
@@ -1498,6 +1500,9 @@ function CompanyDetails() {
               onCompanyUpdate={handleRefresh}
             />
           )}
+          {activeTab === "connect" && isGeneral && (
+            <ConnectWithCompanyTab company={company} />
+          )}
           {activeTab === "oa" &&
             (hideTierContextVisitDetails ? (
               <DreamTierVisitEmptyPanel />
@@ -1528,6 +1533,7 @@ function CompanyDetails() {
                 isAdmin={canEditSharedCompanyContent}
                 onCompanyUpdate={handleRefresh}
                 isGeneral={isGeneral}
+                showRealExperienceLikes={isPlatformAdminUser(user)}
                 generalSection={
                   isGeneral
                     ? activeTab === "interviewexperience"
@@ -1612,7 +1618,7 @@ function CompanyDetails() {
         open={tabPaywallOpen}
         onClose={() => setTabPaywallOpen(false)}
         title={`Unlock ${company?.name || "this company"}`}
-        message="About, Quick links, and Must do topics are free. The other sections need a plan for this category, or a plan that includes all company cards."
+        message="About, Quick links, and Must do topics are free. The other sections, including Connect with Company, need a plan for this category, or a plan that includes all company cards."
         pricingPath={appPath("/pricing")}
         feature={company?.paywall?.feature || "company_detail"}
         categoryId={company?.paywall?.categoryId || ""}

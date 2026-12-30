@@ -78,6 +78,7 @@ export default function MyBookmarkedQuestionsPage() {
   const [filter, setFilter] = useState("all");
   const [paywall, setPaywall] = useState(null);
   const [openId, setOpenId] = useState("");
+  const [quota, setQuota] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,9 +86,11 @@ export default function MyBookmarkedQuestionsPage() {
     try {
       const { data } = await companyAPI.getMyBookmarks();
       setBookmarks(Array.isArray(data?.bookmarks) ? data.bookmarks : []);
+      setQuota(data?.quota || null);
     } catch (err) {
       setError(err?.response?.data?.error || "Your bookmarked questions could not be loaded.");
       setBookmarks([]);
+      setQuota(null);
     } finally {
       setLoading(false);
     }
@@ -136,6 +139,12 @@ export default function MyBookmarkedQuestionsPage() {
                 : bookmarks.length === 0
                   ? "You have not bookmarked anything yet."
                   : `${bookmarks.length} saved`}
+              {!loading && quota ? (
+                <>
+                  {" · "}
+                  {quota.used} of {quota.limit} bookmarks used today
+                </>
+              ) : null}
             </p>
           </div>
 

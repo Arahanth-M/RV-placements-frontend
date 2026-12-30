@@ -48,6 +48,17 @@ const COMPARISON_ROWS = [
     },
   },
   {
+    id: "company_connect",
+    label: "Connect with Company",
+    hint: "Ask to be introduced to people at a company",
+    values: {
+      category: "Included",
+      prep_path: "Included",
+      mocks: "Included",
+      all_premium: "Included",
+    },
+  },
+  {
     id: "ai_mocks",
     label: "AI mock interviews",
     hint: "Practise for any company",
@@ -675,6 +686,11 @@ export default function GeneralPricingPage() {
           Pricing
         </PageHeroHeader>
 
+        <p className="mx-auto mb-6 max-w-6xl text-sm text-theme-secondary">
+          Paid accounts are limited to 3 successful sign-ins in any 24-hour period on the same
+          email.
+        </p>
+
         <section className="mx-auto mb-10 max-w-6xl">
           <h2 className="mb-3 text-xl font-semibold text-theme-primary">Current plans</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -971,6 +987,10 @@ export default function GeneralPricingPage() {
               </h3>
               <p className="mt-1 text-xs text-theme-secondary sm:text-sm">
                 {checkoutPreview.plan?.name}
+              </p>
+              <p className="mt-2 text-xs text-theme-secondary sm:text-sm">
+                Paid accounts are limited to 3 successful sign-ins in any 24-hour period on the
+                same email.
               </p>
               <dl className="mt-4 space-y-2.5 text-sm sm:mt-5">
                 <div className="flex items-center justify-between gap-4">

@@ -48,7 +48,9 @@ export default function BookmarkButton({
       if (status === 402) {
         setPaywall(payload || {});
       } else {
-        setError(payload?.error || "Could not update this bookmark.");
+        const message = payload?.error || "Could not update this bookmark.";
+        setError(message);
+        if (status === 429) window.alert(message);
       }
     } finally {
       setBusy(false);

@@ -494,6 +494,11 @@ export const companyAPI = {
       placementYear: options.placementYear,
     }),
 
+  getConnectRequestStatus: (id) => API.get(`/api/companies/${id}/connect-request/status`),
+
+  submitConnectRequest: (id, payload) =>
+    API.post(`/api/companies/${id}/connect-request`, payload),
+
   getHelpfulStatusBatch: (companyIds) =>
     API.post('/api/companies/helpful/status/batch', { companyIds }),
 };
@@ -708,6 +713,7 @@ export const platformAdminAPI = {
   getStats: () => API.get("/api/admin/platform/stats"),
   getVisitors: (config) => API.get("/api/admin/platform/visitors", config),
   getQuestionReports: (config) => API.get("/api/admin/platform/question-reports", config),
+  getConnectRequests: (config) => API.get("/api/admin/platform/connect-requests", config),
   getQuestionReport: (id) =>
     API.get(`/api/admin/platform/question-reports/${encodeURIComponent(id)}`),
   updateQuestionReport: (id, body) =>

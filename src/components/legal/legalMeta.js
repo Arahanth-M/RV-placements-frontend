@@ -16,7 +16,7 @@ export const PRIVACY_POLICY_LAST_UPDATED = "30 December 2026";
  * Keep in sync with backend `TERMS_VERSION` in
  * RV-placements-backend/config/privacyPolicy.js
  */
-export const TERMS_VERSION = "2026-12-30";
+export const TERMS_VERSION = "2026-12-30.1";
 export const TERMS_LAST_UPDATED = "30 December 2026";
 
 export const LEGAL_BRAND = "One Stop Placement Prep";
@@ -67,7 +67,7 @@ export const PUBLIC_PLAN_PRICES = [
     name: "Unlock all company cards",
     price: "₹249 + 18% GST",
     detail:
-      "Company-card details for every company in every category, Mock Tests 2 to 5, plus unlimited behavioural coach (up to 3 questions per hour). No AI mocks or PrepPath. One-time, 6 months. No auto-renew. GST added at checkout.",
+      "Company-card details for every company in every category, including Connect with Company, Mock Tests 2 to 5, plus unlimited behavioural coach (up to 3 questions per hour). No AI mocks or PrepPath. One-time, 6 months. No auto-renew. GST added at checkout.",
   },
   {
     name: "PrepPath (10 / 30 days)",
