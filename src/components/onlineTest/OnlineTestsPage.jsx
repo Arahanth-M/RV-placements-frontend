@@ -17,6 +17,12 @@ function statusBadge(test) {
   if (test.attempt?.status === "in_progress") {
     return { label: "In progress", className: "bg-amber-500/15 text-amber-600 dark:text-amber-300" };
   }
+  if (test.locked) {
+    return { label: "Locked", className: "bg-theme-hero text-theme-muted" };
+  }
+  if (test.free) {
+    return { label: "Free", className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" };
+  }
   if (test.ready === false) {
     return { label: "Not ready", className: "bg-theme-hero text-theme-muted" };
   }
@@ -32,6 +38,7 @@ function statusBadge(test) {
 function actionLabel(test, { mock = false } = {}) {
   if (test.attempt?.status === "submitted") return mock ? "View score" : "View status";
   if (test.attempt?.status === "in_progress") return "Resume test";
+  if (mock && test.locked) return "Unlock";
   if (mock && test.ready === false) return "View details";
   if (test.windowState === "open") return "Take test";
   return "View details";
@@ -79,6 +86,7 @@ function HiringTestCard({ test, appPath }) {
 
 function MockTestCard({ test, appPath }) {
   const badge = statusBadge(test);
+  const locked = test.locked === true && !test.attempt;
   return (
     <div className="flex flex-col rounded-2xl border border-theme bg-theme-card p-5">
       <div className="flex items-start justify-between gap-3">
@@ -89,6 +97,13 @@ function MockTestCard({ test, appPath }) {
       </div>
       {test.description ? (
         <p className="mt-2 text-sm text-theme-secondary">{test.description}</p>
+      ) : null}
+      {locked ? (
+        <p className="mt-2 text-sm text-theme-secondary">
+          Unlock with the ₹249 plan, or any higher plan.
+        </p>
+      ) : test.free ? (
+        <p className="mt-2 text-sm text-theme-secondary">This practice mock is free.</p>
       ) : null}
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <dt className="text-theme-muted">Availability</dt>
@@ -102,7 +117,11 @@ function MockTestCard({ test, appPath }) {
       </dl>
       <div className="mt-5 flex justify-end">
         <Link
-          to={appPath(`/online-tests/mocks/${test.id}`)}
+          to={
+            locked
+              ? `${appPath("/pricing")}?feature=cs_mock_tests`
+              : appPath(`/online-tests/mocks/${test.id}`)
+          }
           className="rounded-xl bg-theme-accent px-4 py-2 text-sm font-semibold text-white"
         >
           {actionLabel(test, { mock: true })}
@@ -154,7 +173,7 @@ function MockTestBundle({ mocks, appPath }) {
             </span>
             <span className="mt-2 block text-sm font-normal text-theme-secondary">
               {uniform ? `${questionCount} MCQs · ${durationMinutes} minutes each · ` : ""}
-              {completed} of {mocks.length} completed
+              {completed} of {mocks.length} completed · Mock Test 1 is free
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-2 rounded-xl bg-theme-accent px-3 py-2 text-sm font-semibold text-white sm:px-4">

@@ -61,30 +61,30 @@ export const PUBLIC_PLAN_PRICES = [
     name: "Free trial",
     price: "₹0",
     detail:
-      "First company in each category for full details, 1 AI mock interview of any company, 1 PrepPath plan, and 1 behavioural coach question.",
+      "First company in each category for full details, 1 AI mock interview of any company, 1 PrepPath plan, 1 behavioural coach question, and Mock Test 1.",
   },
   {
     name: "Unlock all company cards",
     price: "₹249 + 18% GST",
     detail:
-      "Company-card details for every company in every category, plus unlimited behavioural coach (up to 3 questions per hour). No AI mocks or PrepPath. One-time, 6 months. No auto-renew. GST added at checkout.",
+      "Company-card details for every company in every category, Mock Tests 2 to 5, plus unlimited behavioural coach (up to 3 questions per hour). No AI mocks or PrepPath. One-time, 6 months. No auto-renew. GST added at checkout.",
   },
   {
     name: "PrepPath (10 / 30 days)",
     price: "₹399 + 18% GST",
     detail:
-      "Up to 10 PrepPath plans every 30 days from purchase (previous months' unused PrepPaths won't be added to the next month), plus all company cards and unlimited behavioural coach. One-time, 6 months. No auto-renew. GST added at checkout.",
+      "Up to 10 PrepPath plans every 30 days from purchase (previous months' unused PrepPaths won't be added to the next month), plus all company cards, Mock Tests 2 to 5, and unlimited behavioural coach. One-time, 6 months. No auto-renew. GST added at checkout.",
   },
   {
     name: "AI mock interviews (10 / 30 days)",
     price: "₹399 + 18% GST",
     detail:
-      "Up to 10 AI mock interviews every 30 days from purchase (previous months' unused mock interviews won't be added to the next month), plus all company cards and unlimited behavioural coach. One-time, 6 months. No auto-renew. GST added at checkout.",
+      "Up to 10 AI mock interviews every 30 days from purchase (previous months' unused mock interviews won't be added to the next month), plus all company cards, Mock Tests 2 to 5, and unlimited behavioural coach. One-time, 6 months. No auto-renew. GST added at checkout.",
   },
   {
     name: "All premium features",
     price: "₹599 + 18% GST",
     detail:
-      "All company cards, up to 10 AI mocks every 30 days, up to 10 PrepPath plans every 30 days (previous months' unused mock interviews and PrepPaths won't be added to the next month), and unlimited behavioural coach. One-time, 6 months. No auto-renew. GST added at checkout.",
+      "All company cards, Mock Tests 2 to 5, up to 10 AI mocks every 30 days, up to 10 PrepPath plans every 30 days (previous months' unused mock interviews and PrepPaths won't be added to the next month), and unlimited behavioural coach. One-time, 6 months. No auto-renew. GST added at checkout.",
   },
 ];

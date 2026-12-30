@@ -356,6 +356,20 @@ const AuthCallback = () => {
         return;
       }
       const loginIntent = sessionStorage.getItem(LOGIN_INTENT_KEY);
+      const adminSession = fetchedUserData?.isAdminSession === true;
+      const platformAdmin = adminSession && isPlatformAdminUser(fetchedUserData);
+      if (adminSession) {
+        handleLoginComplete(
+          fetchedUserData,
+          false,
+          true,
+          loginIntent,
+          null,
+          false,
+          platformAdmin
+        );
+        return;
+      }
       await fetchStudentProfileByEmail(
         fetchedUserData,
         false,

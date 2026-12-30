@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { mockTestAPI } from "../../utils/api";
 import { useTenantShell } from "../../context/TenantShellContext.jsx";
 import {
@@ -78,6 +78,12 @@ function ReviewList({ review }) {
           <p className="mt-2 text-xs text-theme-muted">
             {(q.selectedOptionIds || []).length ? (q.isCorrect ? "Correct" : "Wrong") : "Not answered"}
           </p>
+          {q.explanation ? (
+            <p className="mt-2 text-sm text-theme-secondary">
+              <span className="font-semibold text-theme-primary">Explanation: </span>
+              {q.explanation}
+            </p>
+          ) : null}
         </li>
       ))}
     </ol>
@@ -322,7 +328,22 @@ export default function MockTestPage() {
           </Card>
         ) : null}
 
-        {!loading && !error && test && !submitted && !test.attempt ? (
+        {!loading && !error && test && !submitted && !test.attempt && test.locked ? (
+          <Card>
+            <h1 className="text-xl font-semibold text-theme-primary">{test.title}</h1>
+            <p className="mt-3 text-sm text-theme-secondary">
+              Mock Test 1 is free. Unlock Mock Tests 2 to 5 with the ₹249 plan, or any higher plan.
+            </p>
+            <Link
+              to={`${appPath("/pricing")}?feature=cs_mock_tests`}
+              className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-theme-accent px-4 py-3 text-sm font-semibold text-white"
+            >
+              Unlock mock tests
+            </Link>
+          </Card>
+        ) : null}
+
+        {!loading && !error && test && !submitted && !test.attempt && !test.locked ? (
           <Card>
             <h1 className="text-xl font-semibold text-theme-primary">{test.title}</h1>
             {test.description ? (

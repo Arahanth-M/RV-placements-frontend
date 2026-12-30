@@ -80,6 +80,17 @@ const COMPARISON_ROWS = [
       all_premium: "Unlimited",
     },
   },
+  {
+    id: "cs_mock_tests",
+    label: "Practice mock tests",
+    hint: "Timed CS MCQ mocks in Take online test",
+    values: {
+      category: "All 5",
+      prep_path: "All 5",
+      mocks: "All 5",
+      all_premium: "All 5",
+    },
+  },
   ...(PEER_SESSIONS_ENABLED
     ? [
         {
@@ -116,6 +127,7 @@ const PLAN_INFO_RAW = {
       "1 lifetime AI mock interview (any company)",
       "1 lifetime PrepPath plan",
       "1 lifetime behavioural coach question + evaluation",
+      "Mock Test 1 in Take online test",
     ],
     excludes: [
       "Full details for other companies in a category",
@@ -123,12 +135,14 @@ const PLAN_INFO_RAW = {
       "Paid PrepPath (up to 10 / 30 days)",
       "Unlimited behavioural coach",
       "Peer sessions",
+      "Mock Tests 2 to 5",
     ],
   },
   category: {
     includes: [
       "Full company-card details for every company in every category",
       "Unlimited behavioural coach (up to 3 questions per hour)",
+      "Mock Tests 2 to 5 in Take online test",
     ],
     excludes: [
       "AI mock interviews",
@@ -141,6 +155,7 @@ const PLAN_INFO_RAW = {
       "Up to 10 PrepPath plans every 30 days from purchase for 6 months (previous months' unused PrepPaths won't be added to the next month)",
       "Full company-card details for every company",
       "Unlimited behavioural coach (up to 3 questions per hour)",
+      "Mock Tests 2 to 5 in Take online test",
     ],
     excludes: ["AI mock interviews", "Peer sessions"],
   },
@@ -149,6 +164,7 @@ const PLAN_INFO_RAW = {
       "Up to 10 AI mock interviews every 30 days from purchase for 6 months (previous months' unused mock interviews won't be added to the next month)",
       "Full company-card details for every company",
       "Unlimited behavioural coach (up to 3 questions per hour)",
+      "Mock Tests 2 to 5 in Take online test",
     ],
     excludes: ["PrepPath", "Peer sessions"],
   },
@@ -159,6 +175,7 @@ const PLAN_INFO_RAW = {
       "Up to 10 PrepPath plans every 30 days from purchase for 6 months (previous months' unused PrepPaths won't be added to the next month)",
       "Peer sessions (interviews, study groups, doubts)",
       "Unlimited behavioural coach (up to 3 questions per hour)",
+      "Mock Tests 2 to 5 in Take online test",
     ],
     excludes: [],
   },
@@ -451,6 +468,13 @@ export default function GeneralPricingPage() {
     if (displayPlans.some((plan) => plan.id === selectedPlanId)) return;
     if (feature === "mocks" && displayPlans.some((plan) => plan.id === "mocks")) {
       setSelectedPlanId("mocks");
+      return;
+    }
+    if (
+      (feature === "cs_mock_tests" || feature === "category") &&
+      displayPlans.some((plan) => plan.id === "category")
+    ) {
+      setSelectedPlanId("category");
       return;
     }
     if (feature === "prep_path" && displayPlans.some((plan) => plan.id === "prep_path")) {
