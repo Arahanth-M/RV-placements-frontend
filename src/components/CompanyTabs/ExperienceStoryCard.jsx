@@ -217,6 +217,7 @@ export function ExperienceStoryCard({
   likedByMe = false,
   likePending = false,
   onLike = null,
+  headerAction = null,
   overviewLabel = "",
   /** Admin edit view: overview, type, title, and details as stored. */
   layout = "story",
@@ -249,10 +250,14 @@ export function ExperienceStoryCard({
         <div className="absolute right-2 top-2 z-10 flex shrink-0 items-start gap-0.5 sm:right-3 sm:top-3">
           {adminActions}
         </div>
+      ) : headerAction ? (
+        <div className="absolute right-2 top-2 z-10 flex shrink-0 items-start sm:right-3 sm:top-3">
+          {headerAction}
+        </div>
       ) : null}
 
       {layout === "stored" ? (
-        <div className={`space-y-5 px-4 py-4 sm:px-5 sm:py-5 ${adminActions ? "pr-14" : ""}`}>
+        <div className={`space-y-5 px-4 py-4 sm:px-5 sm:py-5 ${adminActions || headerAction ? "pr-14" : ""}`}>
           {hasStoredShape ? (
             <>
               {storedOverview ? (
@@ -286,7 +291,7 @@ export function ExperienceStoryCard({
           )}
         </div>
       ) : narrative.intro ? (
-        <div className={`px-4 py-4 sm:px-5 sm:py-5 ${adminActions ? "pr-14" : ""}`}>
+        <div className={`px-4 py-4 sm:px-5 sm:py-5 ${adminActions || headerAction ? "pr-14" : ""}`}>
           {overviewLabel ? (
             <p className="experience-overview-label">{overviewLabel}</p>
           ) : null}
@@ -309,7 +314,7 @@ export function ExperienceStoryCard({
             <li
               key={`${round.label}-${round.type}-${index}`}
               className={`px-4 pb-1 pt-5 sm:px-5 sm:pt-6 ${
-                !narrative.intro && index === 0 && adminActions ? "pr-14" : ""
+                !narrative.intro && index === 0 && (adminActions || headerAction) ? "pr-14" : ""
               }`}
             >
               <RoundHeading round={round} index={index} />
@@ -329,7 +334,7 @@ export function ExperienceStoryCard({
           })}
         </ol>
       ) : layout !== "stored" && !narrative.intro ? (
-        <div className={`px-4 py-4 sm:px-5 sm:py-5 ${adminActions ? "pr-14" : ""}`}>
+        <div className={`px-4 py-4 sm:px-5 sm:py-5 ${adminActions || headerAction ? "pr-14" : ""}`}>
           <ExpandableBody
             text={plainExperienceText(content)}
             forceExpanded={forceExpanded}

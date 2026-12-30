@@ -33,6 +33,7 @@ import StudentProfilePage from "./components/StudentProfilePage";
 import AccountProfilePage from "./components/AccountProfilePage";
 import MySubmissionsPage from "./components/MySubmissionsPage";
 import MyReportedQuestionsPage from "./components/MyReportedQuestionsPage";
+import MyBookmarkedQuestionsPage from "./components/MyBookmarkedQuestionsPage";
 import PlacementPopupWrapper from "./components/PlacementPopupWrapper";
 import CampusFeaturesTopup from "./components/CampusFeaturesTopup";
 import PrivacyConsentGate from "./components/PrivacyConsentGate";
@@ -423,6 +424,14 @@ function StudentFeatureRoutes({
               </ProtectedRoute>
             }
           />
+          <Route
+            path="bookmarked-questions"
+            element={
+              <ProtectedRoute>
+                <MyBookmarkedQuestionsPage />
+              </ProtectedRoute>
+            }
+          />
         </>
       ) : (
         <>
@@ -432,6 +441,7 @@ function StudentFeatureRoutes({
           <Route path="drive-calendar" element={generalOnlyFallback} />
           <Route path="online-tests/*" element={generalOnlyFallback} />
           <Route path="reported-questions" element={generalOnlyFallback} />
+          <Route path="bookmarked-questions" element={generalOnlyFallback} />
         </>
       )}
       <Route path="team" element={<Developers />} />

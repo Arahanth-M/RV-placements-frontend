@@ -287,6 +287,8 @@ import LanguageSolutionPanel from "../LanguageSolutionPanel";
 import McqPracticeCard from "./McqPracticeCard.jsx";
 import PlatformQuestionEditModal from "../platform/PlatformQuestionEditModal.jsx";
 import QuestionReportButton from "../QuestionReportButton.jsx";
+import BookmarkButton from "../BookmarkButton.jsx";
+import { bookmarkIdFromCompany } from "../../utils/contentBookmark.js";
 import PlatformMcqEditModal, {
   platformMcqEditDraft,
   platformMcqEditPayload,
@@ -1282,7 +1284,22 @@ function OATab({
                               </span>
                             </button>
                             {isGeneral && !isAdmin ? (
-                              <div className="pr-2" onClick={(e) => e.stopPropagation()}>
+                              <div
+                                className="flex items-center pr-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <BookmarkButton
+                                  key={`bookmark-${safeCompany.onlineQuestions_id?.[index] || index}`}
+                                  companyId={safeCompany._id}
+                                  kind="onlineQuestions"
+                                  itemId={safeCompany.onlineQuestions_id?.[index]}
+                                  bookmarkId={bookmarkIdFromCompany(
+                                    safeCompany,
+                                    "onlineQuestions",
+                                    safeCompany.onlineQuestions_id?.[index]
+                                  )}
+                                  label={`OA question ${displayNumber}`}
+                                />
                                 <QuestionReportButton
                                   key={safeCompany.onlineQuestions_id?.[index] || index}
                                   companyId={safeCompany._id}

@@ -478,6 +478,13 @@ export const companyAPI = {
   undoQuestionReport: (reportId) =>
     API.delete(`/api/companies/question-reports/${encodeURIComponent(reportId)}`),
 
+  getMyBookmarks: () => API.get("/api/companies/bookmarks/mine"),
+
+  createBookmark: (payload) => API.post("/api/companies/bookmarks", payload),
+
+  unmarkBookmark: (bookmarkId) =>
+    API.delete(`/api/companies/bookmarks/${encodeURIComponent(bookmarkId)}`),
+
   getHelpfulStatus: (id) => API.get(`/api/companies/${id}/helpful/status`),
 
   getDetailRequestStatus: (id) => API.get(`/api/companies/${id}/detail-request/status`),

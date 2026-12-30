@@ -678,6 +678,17 @@ const Header = () => {
                   <button
                     onClick={() => {
                       setAccountMenuOpen(false);
+                      navigate(appPath("/bookmarked-questions"));
+                    }}
+                    className={dropdownItemClass}
+                  >
+                    Bookmarked questions
+                  </button>
+                ) : null}
+                {isGeneral ? (
+                  <button
+                    onClick={() => {
+                      setAccountMenuOpen(false);
                       navigate(appPath("/reported-questions"));
                     }}
                     className={dropdownItemClass}

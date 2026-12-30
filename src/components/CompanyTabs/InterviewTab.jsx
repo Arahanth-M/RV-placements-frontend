@@ -154,6 +154,8 @@ import {
   scrollFocusNode,
 } from "../../utils/prepPathCompanyFocus.js";
 import QuestionReportButton from "../QuestionReportButton.jsx";
+import BookmarkButton from "../BookmarkButton.jsx";
+import { bookmarkIdFromCompany } from "../../utils/contentBookmark.js";
 
 function questionTextIsPresent(value) {
   return String(value ?? "").trim().length > 0;
@@ -1358,7 +1360,22 @@ function InterviewTab({
                     </span>
                   </button>
                   {isGeneral && !isAdmin ? (
-                    <div className="pr-2" onClick={(e) => e.stopPropagation()}>
+                    <div
+                      className="flex items-center pr-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <BookmarkButton
+                        key={`bookmark-${company.interviewQuestions_id?.[index] || index}`}
+                        companyId={company._id}
+                        kind="interviewQuestions"
+                        itemId={company.interviewQuestions_id?.[index]}
+                        bookmarkId={bookmarkIdFromCompany(
+                          company,
+                          "interviewQuestions",
+                          company.interviewQuestions_id?.[index]
+                        )}
+                        label={`interview question ${displayNumber}`}
+                      />
                       <QuestionReportButton
                         key={company.interviewQuestions_id?.[index] || index}
                         companyId={company._id}
@@ -1629,6 +1646,21 @@ function InterviewTab({
                   likePending={likePendingKey === experienceKey}
                   onLike={
                     experienceKey ? () => handleLikeExperience(experienceKey) : null
+                  }
+                  headerAction={
+                    isGeneral && !isAdmin && experienceKey.startsWith("p:") ? (
+                      <BookmarkButton
+                        companyId={company._id}
+                        kind="interviewExperiences"
+                        itemId={experienceKey}
+                        bookmarkId={bookmarkIdFromCompany(
+                          company,
+                          "interviewExperiences",
+                          experienceKey
+                        )}
+                        label="this interview experience"
+                      />
+                    ) : null
                   }
                   adminActions={
                     isAdmin ? (
