@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaChartLine, FaMapMarkedAlt, FaTrash, FaUserCircle } from "react-icons/fa";
+import {
+  FaChartLine,
+  FaCode,
+  FaComments,
+  FaMapMarkedAlt,
+  FaTrash,
+  FaUserCircle,
+} from "react-icons/fa";
 import { useAuth } from "../utils/AuthContext";
 import { billingAPI, interviewAPI, prepPathAPI } from "../utils/api";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
@@ -457,6 +464,20 @@ export default function AccountProfilePage() {
             >
               <FaMapMarkedAlt className="h-4 w-4" aria-hidden />
               Previous PrepPath plans
+            </Link>
+            <Link
+              to={appPath("/behavioral-coach?history=1")}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-theme-accent bg-transparent px-4 py-3 text-sm font-semibold text-theme-accent transition hover:bg-theme-accent/5"
+            >
+              <FaComments className="h-4 w-4" aria-hidden />
+              Previous behavioural coaches
+            </Link>
+            <Link
+              to={appPath("/challenges?tab=history")}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-theme-accent bg-transparent px-4 py-3 text-sm font-semibold text-theme-accent transition hover:bg-theme-accent/5"
+            >
+              <FaCode className="h-4 w-4" aria-hidden />
+              Previous challenges
             </Link>
           </div>
 

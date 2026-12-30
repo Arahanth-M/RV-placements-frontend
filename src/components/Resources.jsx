@@ -179,8 +179,20 @@ const Resources = () => {
         @media (max-width: 1024px) { .res-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 640px)  {
           .res-grid { grid-template-columns: 1fr; }
-          .res-controls { flex-direction: column !important; }
-          .res-type-filters { width: 100%; max-width: 100%; }
+          .res-controls {
+            flex-direction: column !important;
+            align-items: center !important;
+          }
+          .res-search {
+            width: 100% !important;
+            min-width: 0 !important;
+            flex: none !important;
+          }
+          .res-type-filters {
+            width: 100%;
+            max-width: 100%;
+            justify-content: center;
+          }
         }
       `}</style>
 
@@ -207,7 +219,7 @@ const Resources = () => {
         >
 
           {/* Search with suggestions */}
-          <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
+          <div className="res-search" style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
             {/* Search icon */}
             <span style={{
               position: 'absolute', left: '15px', top: '50%',

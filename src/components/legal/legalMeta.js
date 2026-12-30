@@ -8,8 +8,16 @@ export const LEGAL_LAST_UPDATED = "15 September 2026";
  * Keep in sync with backend `PRIVACY_POLICY_VERSION` in
  * RV-placements-backend/config/privacyPolicy.js
  */
-export const PRIVACY_POLICY_VERSION = "2026-12-03c";
-export const PRIVACY_POLICY_LAST_UPDATED = "15 December 2026";
+export const PRIVACY_POLICY_VERSION = "2026-12-30";
+export const PRIVACY_POLICY_LAST_UPDATED = "30 December 2026";
+
+/**
+ * Bump when Terms & Conditions change in a material way (consent re-prompt).
+ * Keep in sync with backend `TERMS_VERSION` in
+ * RV-placements-backend/config/privacyPolicy.js
+ */
+export const TERMS_VERSION = "2026-12-30";
+export const TERMS_LAST_UPDATED = "30 December 2026";
 
 export const LEGAL_BRAND = "One Stop Placement Prep";
 export const LEGAL_OPERATOR = "Devomation AI";
@@ -35,6 +43,16 @@ export function useLegalPath() {
   return (path) => {
     const p = String(path || "").startsWith("/") ? path : `/${path}`;
     return `${prefix}${p}`;
+  };
+}
+
+/** Consent embeds always point at the general legal pages and open in a new tab. */
+export function useNoticeLegalPath(embed = false) {
+  const pagePath = useLegalPath();
+  if (!embed) return pagePath;
+  return (path) => {
+    const p = String(path || "").startsWith("/") ? path : `/${path}`;
+    return `${GENERAL_BASE}${p}`;
   };
 }
 

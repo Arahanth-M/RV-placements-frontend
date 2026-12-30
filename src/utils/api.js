@@ -117,16 +117,32 @@ export const authAPI = {
   submitCollegeOnboarding: (payload) =>
     API.post('/api/auth/college-onboarding', payload),
   getCollegeFeatures: () => API.get('/api/auth/college-features'),
-  acceptPrivacyConsent: ({ privacyPolicyVersion, accepted = true, age18Confirmed }) =>
+  acceptPrivacyConsent: ({
+    privacyPolicyVersion,
+    termsVersion,
+    accepted = true,
+    termsAccepted = true,
+    age18Confirmed,
+  }) =>
     API.post('/api/auth/privacy-consent', {
       privacyPolicyVersion,
+      termsVersion,
       accepted,
+      termsAccepted,
       ...(age18Confirmed === true ? { age18Confirmed: true } : {}),
     }),
-  completePendingPrivacy: ({ privacyPolicyVersion, accepted = true, age18Confirmed = true }) =>
+  completePendingPrivacy: ({
+    privacyPolicyVersion,
+    termsVersion,
+    accepted = true,
+    termsAccepted = true,
+    age18Confirmed = true,
+  }) =>
     API.post('/api/auth/complete-pending-privacy', {
       privacyPolicyVersion,
+      termsVersion,
       accepted,
+      termsAccepted,
       age18Confirmed,
     }),
   cancelPendingPrivacy: () => API.post('/api/auth/cancel-pending-privacy'),
@@ -1382,6 +1398,10 @@ export const interviewAPI = {
     interviewHttp.delete(`/api/interview/slot-bookings/${encodeURIComponent(bookingId)}`),
   startBehavioralCoach: ({ focus } = {}) =>
     interviewHttp.post("/api/interview/behavioral-coach/start", { focus }, { timeout: 90000 }),
+  resumeBehavioralCoach: (attemptId) =>
+    interviewHttp.post(
+      `/api/interview/behavioral-coach/attempts/${encodeURIComponent(String(attemptId || ""))}/resume`
+    ),
   evaluateBehavioralCoach: ({ practiceId, answer }) =>
     interviewHttp.post(
       "/api/interview/behavioral-coach/evaluate",

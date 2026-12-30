@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../utils/AuthContext";
 import { consumeTestEmailFeature } from "../utils/testEmailAccess.js";
 import { practiceChallengeAPI } from "../utils/api";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import InterviewCodingPlatform from "./CompanyTabs/InterviewCodingPlatform.jsx";
-import {
-  looksLikeCppInterviewCode,
-  looksLikePythonInterviewCode,
-} from "../utils/cppInterviewStub.js";
+import { looksLikeCppInterviewCode } from "../utils/cppInterviewStub.js";
 import { looksLikeJavaInterviewCode } from "../utils/javaInterviewStub.js";
 import { buildPreviewCodeExecutionHints } from "../utils/previewExecutionHints.js";
 import {
@@ -47,40 +44,27 @@ function writeWorkspaceDraft(store, key, patch) {
   return next;
 }
 
-const CODING_LANGUAGE_OPTIONS = [
-  { value: "python", label: "Python 3.11" },
-  { value: "cpp", label: "C++ 17" },
-  { value: "java", label: "Java 17" },
-];
+const CODING_LANGUAGE_OPTIONS = [{ value: "python", label: "Python 3.11" }];
+const RUN_LIMIT_PER_HOUR = 2;
 
 /** Same editor hint as the AI mock interview — not a filled-in stub. */
-function editorPlaceholder(language) {
-  if (language === "java") {
-    return "public class Solution { /* implement the required method */ }";
-  }
+function editorPlaceholder() {
   return "def solution(...):\n    pass";
 }
 
-function languageMismatchHint(language, code) {
-  if (language === "python" && looksLikeCppInterviewCode(code)) {
-    return "Python is selected but the editor looks like C++. Switch the language to C++, or replace with a Python implementation.";
+function languageMismatchHint(code) {
+  if (looksLikeCppInterviewCode(code)) {
+    return "Challenges are Python only. Replace the editor with a Python implementation.";
   }
-  if (language === "cpp" && looksLikePythonInterviewCode(code)) {
-    return "C++ is selected but the editor looks like Python. Switch the language to Python, or replace with a C++ implementation.";
-  }
-  if (language === "cpp" && looksLikeJavaInterviewCode(code)) {
-    return "C++ is selected but the editor looks like Java. Switch the language to Java, or replace with a C++ implementation.";
-  }
-  if (language === "java" && looksLikePythonInterviewCode(code)) {
-    return "Java is selected but the editor looks like Python. Use Java that matches the Grader contract, or switch the language to Python.";
-  }
-  if (language === "java" && looksLikeCppInterviewCode(code)) {
-    return "Java is selected but the editor looks like C++. Switch the language to C++, or replace with a Java implementation.";
-  }
-  if (language === "python" && looksLikeJavaInterviewCode(code)) {
-    return "Python is selected but the editor looks like Java. Use Python that matches the Grader contract, or switch the language to Java.";
+  if (looksLikeJavaInterviewCode(code)) {
+    return "Challenges are Python only. Replace the editor with a Python implementation.";
   }
   return "";
+}
+
+function problemMaxPoints(problem) {
+  const n = Number(problem?.points);
+  return Number.isFinite(n) && n > 0 ? n : 100;
 }
 
 function formatWindow(opensAt, closesAt) {
@@ -110,12 +94,18 @@ function ProblemWorkspace({
     user?.testEmailAccess?.active === true && user.testEmailAccess.challengeRemaining === 0;
 
   const initialDraft = readWorkspaceDraft(workspaceStore, draftKey);
-  const [language, setLanguage] = useState(initialDraft.language);
   const [code, setCode] = useState(initialDraft.code);
   const [busy, setBusy] = useState(initialDraft.busy);
   const [inlineHint, setInlineHint] = useState(initialDraft.inlineHint);
   const [lastRun, setLastRun] = useState(initialDraft.lastRun);
   const [leftPanePx, setLeftPanePx] = useState(initialDraft.leftPanePx);
+  const [runsRemaining, setRunsRemaining] = useState(
+    Number.isFinite(Number(problem?.runsRemaining))
+      ? Number(problem.runsRemaining)
+      : RUN_LIMIT_PER_HOUR
+  );
+  const submitted = Boolean(problem?.submitted || problem?.mySubmittedAt);
+  const maxPoints = problemMaxPoints(problem);
   const paneWrapRef = useRef(null);
   const splitDragRef = useRef({ active: false, startX: 0, startW: initialDraft.leftPanePx });
   const wasActiveRef = useRef(active);
@@ -128,7 +118,6 @@ function ProblemWorkspace({
 
   const applyDraft = useCallback((next) => {
     const draft = next || emptyWorkspaceDraft();
-    setLanguage(draft.language || "python");
     setCode(draft.code || "");
     setBusy(draft.busy || "");
     setInlineHint(draft.inlineHint || "");
@@ -136,6 +125,12 @@ function ProblemWorkspace({
     setLeftPanePx(draft.leftPanePx || 400);
     splitDragRef.current.startW = draft.leftPanePx || 400;
   }, []);
+
+  useEffect(() => {
+    if (Number.isFinite(Number(problem?.runsRemaining))) {
+      setRunsRemaining(Number(problem.runsRemaining));
+    }
+  }, [problem?.runsRemaining, problem?.questionId]);
 
   useEffect(() => {
     applyDraft(readWorkspaceDraft(workspaceStore, draftKey));
@@ -173,7 +168,19 @@ function ProblemWorkspace({
     if (!challenge?.id || !problem?.questionId) return;
     if (snapshot.busy) return;
     if (mode === "submit" && challengeLocked) return;
-    const mismatch = languageMismatchHint(snapshot.language, snapshot.code);
+    if (mode === "submit" && submitted) {
+      writeWorkspaceDraft(workspaceStore, runKey, {
+        inlineHint: "This problem is already submitted. Only the first submitted solution is counted.",
+      });
+      return;
+    }
+    if (mode === "preview" && runsRemaining <= 0) {
+      writeWorkspaceDraft(workspaceStore, runKey, {
+        inlineHint: "You can run this problem up to 2 times per hour. Try again later.",
+      });
+      return;
+    }
+    const mismatch = languageMismatchHint(snapshot.code);
     if (mismatch) {
       writeWorkspaceDraft(workspaceStore, runKey, { inlineHint: mismatch });
       return;
@@ -187,14 +194,18 @@ function ProblemWorkspace({
       const api = mode === "submit" ? practiceChallengeAPI.submit : practiceChallengeAPI.runPreview;
       const { data } = await api(challenge.id, problem.questionId, {
         code: snapshot.code,
-        language: snapshot.language,
+        language: "python",
       });
       if (mode === "submit") consumeTestEmailFeature(user, setUser, "challengeRemaining");
+      if (Number.isFinite(Number(data.runsRemaining))) {
+        setRunsRemaining(Number(data.runsRemaining));
+      }
       writeWorkspaceDraft(workspaceStore, runKey, {
         busy: "",
         lastRun: {
           mode,
           score: data.score,
+          maxPoints: data.maxPoints ?? maxPoints,
           bestScore: data.bestScore,
           keptBest: Boolean(data.keptBest),
           execution: data.execution,
@@ -208,26 +219,34 @@ function ProblemWorkspace({
       if (mode === "submit" && d?.code === "TEST_EMAIL_LIMIT") {
         consumeTestEmailFeature(user, setUser, "challengeRemaining");
       }
+      if (d?.code === "RUN_LIMIT") setRunsRemaining(0);
       writeWorkspaceDraft(workspaceStore, runKey, {
         busy: "",
         inlineHint: d?.error || d?.errors?.[0] || d?.message || err?.message || "Run failed.",
       });
+      if (d?.code === "ALREADY_SUBMITTED" && typeof onChallengeUpdate === "function") {
+        onChallengeUpdate({
+          ...challenge,
+          problems: (challenge.problems || []).map((p) =>
+            p.questionId === problem.questionId ? { ...p, submitted: true } : p
+          ),
+        });
+      }
     }
   };
 
-  const showBest =
-    lastRun?.bestScore != null && Number(lastRun.bestScore) !== Number(lastRun.score);
+  const awardedNow = problem.myAwardedPoints ?? problem.myBestScore;
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-theme-accent">
-          {problem.points} pts
+          {maxPoints} pts
           {problem.topics?.length ? ` · ${problem.topics.join(" · ")}` : ""}
         </p>
-        {problem.myBestScore != null ? (
+        {awardedNow != null ? (
           <span className="rounded-full border border-theme-accent/30 bg-theme-accent/10 px-3 py-1 text-xs font-semibold text-theme-accent">
-            Best: {problem.myBestScore}/100
+            Score: {awardedNow}/{maxPoints}
           </span>
         ) : null}
       </div>
@@ -237,6 +256,19 @@ function ProblemWorkspace({
           This test account has already used its challenge submit.
         </p>
       ) : null}
+
+      <div className="rounded-xl border border-theme bg-theme-hero/50 px-4 py-3 text-sm text-theme-secondary space-y-1">
+        <p>Challenges are Python only.</p>
+        <p>
+          You can run this problem up to {RUN_LIMIT_PER_HOUR} times per hour.{" "}
+          {Math.max(0, runsRemaining)} run{runsRemaining === 1 ? "" : "s"} left this hour.
+        </p>
+        <p>
+          {submitted
+            ? "This problem is already submitted. Only the first submitted solution is counted."
+            : "You can submit only once. The first submitted solution is the one that counts."}
+        </p>
+      </div>
 
       <InterviewCodingPlatform
         key={editorEpoch}
@@ -252,20 +284,20 @@ function ProblemWorkspace({
         codingStarterCode={problem.starterCode || ""}
         answerCode={code}
         onAnswerCodeChange={(next) => writeWorkspaceDraft(workspaceStore, draftKey, { code: next })}
-        language={language}
+        language="python"
         languageOptions={CODING_LANGUAGE_OPTIONS}
-        onLanguageChange={(next) => {
-          writeWorkspaceDraft(workspaceStore, draftKey, { language: next, inlineHint: "" });
-        }}
+        onLanguageChange={() => {}}
         onRun={() => run("preview")}
         onSubmit={() => run("submit")}
-        canSubmit={Boolean(String(code || "").trim()) && !busy && !challengeLocked}
+        canSubmit={
+          Boolean(String(code || "").trim()) && !busy && !challengeLocked && !submitted
+        }
         runLoading={busy === "preview"}
         submitLoading={busy === "submit"}
         disabled={Boolean(busy)}
-        placeholder={editorPlaceholder(language)}
+        placeholder={editorPlaceholder()}
         onSubmitShortcut={() => {
-          if (!challengeLocked) run("submit");
+          if (!challengeLocked && !submitted) run("submit");
         }}
         previewExecution={lastRun?.execution || null}
         previewLoading={Boolean(busy)}
@@ -283,12 +315,9 @@ function ProblemWorkspace({
       {lastRun?.score != null ? (
         <p className="text-sm text-theme-secondary">
           <span className="font-semibold text-theme-accent">
-            {lastRun.mode === "submit" ? "This run" : "Preview"}: {lastRun.score}/100
+            {lastRun.mode === "submit" ? "Submitted" : "Preview"}: {lastRun.score}/
+            {lastRun.maxPoints ?? maxPoints}
           </span>
-          {showBest ? (
-            <span className="font-semibold text-theme-primary"> · Best: {lastRun.bestScore}/100</span>
-          ) : null}
-          {lastRun.keptBest ? " · Previous best kept" : ""}
         </p>
       ) : null}
     </div>
@@ -297,10 +326,18 @@ function ProblemWorkspace({
 
 export default function PracticeChallengesPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const { appPath } = useTenantShell();
 
-  const [tab, setTab] = useState(TAB_TODAY);
+  const tabFromUrl = String(searchParams.get("tab") || "").toLowerCase();
+  const [tab, setTab] = useState(
+    tabFromUrl === "history" || tabFromUrl === TAB_HISTORY
+      ? TAB_HISTORY
+      : tabFromUrl === "week" || tabFromUrl === TAB_WEEK
+        ? TAB_WEEK
+        : TAB_TODAY
+  );
   const [keepTodayMounted, setKeepTodayMounted] = useState(false);
   const [keepWeekMounted, setKeepWeekMounted] = useState(false);
   const [today, setToday] = useState(null);
@@ -369,6 +406,22 @@ export default function PracticeChallengesPage() {
   }, [loadChallenges]);
 
   useEffect(() => {
+    const nextTab = String(searchParams.get("tab") || "").toLowerCase();
+    if (nextTab === "history") setTab(TAB_HISTORY);
+    else if (nextTab === "week") setTab(TAB_WEEK);
+    else if (nextTab === "today") setTab(TAB_TODAY);
+  }, [searchParams]);
+
+  const selectTab = (next) => {
+    setTab(next);
+    const params = new URLSearchParams(searchParams);
+    if (next === TAB_HISTORY) params.set("tab", "history");
+    else if (next === TAB_WEEK) params.set("tab", "week");
+    else params.delete("tab");
+    setSearchParams(params, { replace: true });
+  };
+
+  useEffect(() => {
     if (tab === TAB_HISTORY) loadHistory();
   }, [tab, loadHistory]);
 
@@ -420,7 +473,7 @@ export default function PracticeChallengesPage() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => selectTab(t.id)}
                 className={`rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${
                   tab === t.id
                     ? "border-theme-accent bg-theme-accent/10 text-theme-primary"
@@ -493,7 +546,9 @@ export default function PracticeChallengesPage() {
                         </span>
                         <span className="mt-0.5 block text-[11px] text-theme-secondary">
                           {p.difficulty}
-                          {p.myBestScore != null ? ` · ${p.myBestScore}/100` : " · not tried"}
+                          {p.submitted || p.myBestScore != null
+                            ? ` · ${p.myAwardedPoints ?? p.myBestScore ?? 0}/${p.points ?? 100}`
+                            : " · not tried"}
                         </span>
                       </button>
                     ))}
@@ -545,7 +600,7 @@ export default function PracticeChallengesPage() {
                 </button>
               </div>
               <p className="text-xs text-theme-secondary">
-                Every submission is listed. Your best score is kept for each problem.
+                Only the first submitted solution is counted for each problem.
               </p>
               {historyLoading ? (
                 <p className="text-sm text-theme-secondary">Loading history…</p>
@@ -578,18 +633,14 @@ export default function PracticeChallengesPage() {
                               <div className="min-w-0">
                                 <p className="text-sm font-semibold text-theme-primary">{p.title}</p>
                                 <p className="text-xs text-theme-secondary mt-0.5">
-                                  {p.difficulty || "—"} · Best {p.bestScore ?? 0}/100 ·{" "}
-                                  {p.submissionCount ?? submissions.length} submission
-                                  {(p.submissionCount ?? submissions.length) === 1 ? "" : "s"}
+                                  {p.difficulty || "—"} · {p.bestScore ?? 0}/{p.points ?? 100} pts ·
+                                  first submission counted
                                 </p>
                               </div>
                               <ul className="space-y-2">
                                 {submissions.map((s, idx) => {
                                   const key = s.attemptId || `${problemKey}:${idx}`;
                                   const open = expandedHistoryKey === key;
-                                  const isBest =
-                                    Number(s.score) === Number(p.bestScore) &&
-                                    Number(p.bestScore) > 0;
                                   return (
                                     <li
                                       key={key}
@@ -606,8 +657,7 @@ export default function PracticeChallengesPage() {
                                       >
                                         <div className="min-w-0">
                                           <p className="text-xs font-semibold text-theme-primary">
-                                            Attempt #{submissions.length - idx}
-                                            {isBest ? " · best" : ""} · {s.score}/100 ·{" "}
+                                            Counted submission · {s.score}/{p.points ?? 100} ·{" "}
                                             {s.language}
                                           </p>
                                           <p className="text-[11px] text-theme-secondary mt-0.5">

@@ -3339,7 +3339,7 @@ function AIInterviewTab({
             Boolean(company?._id) &&
             !customPlanValidationError)
         }
-        className={`flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 text-sm sm:text-base font-semibold min-w-[11rem] ${buttonClass}
+        className={`flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 text-sm sm:text-base font-semibold min-w-[11rem] ${buttonClass} ${
           loading ||
           (!showStartPrompt && status === "in_progress") ||
           interviewCompleted ||

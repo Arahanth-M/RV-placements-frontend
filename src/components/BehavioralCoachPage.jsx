@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   FaCheckCircle,
   FaExclamationTriangle,
@@ -216,6 +216,13 @@ function focusLabelFor(id) {
   return FOCUS_OPTIONS.find((opt) => opt.id === id)?.label || id || "General";
 }
 
+function isAttemptEvaluated(attempt) {
+  if (!attempt || typeof attempt !== "object") return false;
+  if (attempt.evaluated === false) return false;
+  if (attempt.evaluated === true) return true;
+  return Number.isFinite(Number(attempt.score));
+}
+
 function formatAttemptDate(value) {
   if (!value) return "";
   try {
@@ -387,6 +394,7 @@ function CoachWaitOverlay({ mode, tipIndex }) {
 
 export default function BehavioralCoachPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, setUser, loading: authLoading } = useAuth();
   const { appPath } = useTenantShell();
   const {
@@ -477,6 +485,7 @@ export default function BehavioralCoachPage() {
     setBusy(false);
     setBusyMode(null);
     setExpandedAttemptId("");
+    loadAnalytics({ silent: true });
   };
 
   const loadAccess = useCallback(async () => {
@@ -497,23 +506,40 @@ export default function BehavioralCoachPage() {
     loadAccess();
   }, [loadAccess]);
 
-  const loadAnalytics = useCallback(async () => {
+  const loadAnalytics = useCallback(async ({ silent = false } = {}) => {
     if (!user?.userId && !user?._id) return;
     setAnalyticsLoading(true);
-    setError("");
+    if (!silent) setError("");
     try {
       const { data } = await interviewAPI.getBehavioralCoachAnalytics({ limit: 40 });
       setAnalytics(data);
     } catch (err) {
-      setError(
-        err?.response?.data?.error ||
-          err?.message ||
-          "Could not load past analytics."
-      );
+      if (!silent) {
+        setError(
+          err?.response?.data?.error ||
+            err?.message ||
+            "Could not load past analytics."
+        );
+      }
     } finally {
       setAnalyticsLoading(false);
     }
   }, [user?.userId, user?._id]);
+
+  useEffect(() => {
+    loadAnalytics({ silent: true });
+  }, [loadAnalytics]);
+
+  useEffect(() => {
+    if (String(searchParams.get("history") || "") !== "1") return;
+    setPhase(PHASE_ANALYTICS);
+    setError("");
+    setExpandedAttemptId("");
+    loadAnalytics();
+    const next = new URLSearchParams(searchParams);
+    next.delete("history");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, loadAnalytics]);
 
   const requestDeleteAttempt = useCallback((attempt) => {
     const id = String(attempt?.id || "").trim();
@@ -603,6 +629,7 @@ export default function BehavioralCoachPage() {
       setAnswerParts(EMPTY_ANSWER_PARTS);
       setResult(null);
       setPhase(PHASE_ANSWER);
+      loadAnalytics({ silent: true });
     } catch (err) {
       const code = err?.response?.data?.code;
       if (code === "TEST_EMAIL_LIMIT") {
@@ -620,6 +647,47 @@ export default function BehavioralCoachPage() {
         err?.response?.data?.error ||
           err?.message ||
           "Could not start practice. Please try again."
+      );
+    } finally {
+      setBusy(false);
+      setBusyMode(null);
+    }
+  };
+
+  const resumeAttempt = async (attempt) => {
+    if (!user?.userId && !user?._id) return;
+    const attemptId = String(attempt?.id || "").trim();
+    if (!attemptId) return;
+    if (behavioralConsentNeeded && !behavioralConsentChecked) {
+      setError("Accept the behavioural coach consent to answer this question.");
+      setPhase(PHASE_PICK);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setFeatureConsentError("");
+    try {
+      if (behavioralConsentNeeded) {
+        const ok = await ensureFeatureConsent(FEATURE_CONSENT_IDS.BEHAVIORAL_COACH);
+        if (!ok) {
+          setError("Could not save behavioural coach consent. Please try again.");
+          return;
+        }
+      }
+      const { data } = await interviewAPI.resumeBehavioralCoach(attemptId);
+      const nextFocus = data.focus || attempt.focus || focus;
+      setFocus(nextFocus);
+      setPracticeId(data.practiceId || attempt.practiceId || "");
+      setQuestion(data.question || attempt.question || "");
+      setTip(data.tip || "");
+      setAnswerParts(EMPTY_ANSWER_PARTS);
+      setResult(null);
+      setPhase(PHASE_ANSWER);
+    } catch (err) {
+      setError(
+        err?.response?.data?.error ||
+          err?.message ||
+          "Could not reopen this question. Please try again."
       );
     } finally {
       setBusy(false);
@@ -646,7 +714,7 @@ export default function BehavioralCoachPage() {
       });
       setResult(data);
       setPhase(PHASE_FEEDBACK);
-      setAnalytics(null);
+      loadAnalytics({ silent: true });
     } catch (err) {
       const code = err?.response?.data?.code;
       setError(
@@ -654,9 +722,10 @@ export default function BehavioralCoachPage() {
           err?.message ||
           "Could not evaluate your answer. Please try again."
       );
-      if (code === "PRACTICE_NOT_FOUND") {
+      if (code === "PRACTICE_NOT_FOUND" || code === "ALREADY_EVALUATED") {
         setPracticeId("");
-        setPhase(PHASE_PICK);
+        setPhase(PHASE_ANALYTICS);
+        await loadAnalytics();
       }
     } finally {
       setBusy(false);
@@ -673,6 +742,9 @@ export default function BehavioralCoachPage() {
   }
 
   const summary = analytics?.summary;
+  const pendingAttempts = Array.isArray(analytics?.pendingAttempts)
+    ? analytics.pendingAttempts
+    : (analytics?.attempts || []).filter((attempt) => !isAttemptEvaluated(attempt));
   const avgStar = summary?.averageStar || {};
   const pickHint = whyMode
     ? "This theme uses Motivation → Fit → Evidence → Aspiration (not STAR)."
@@ -685,7 +757,7 @@ export default function BehavioralCoachPage() {
         ? "This test email’s behavioural coach session has been used."
         : "This test email includes 1 behavioural coach session."
       : freeTierUsed
-        ? "Your free behavioural coach question has been used."
+        ? "Your free behavioural coach question has been generated."
         : "Free tier includes 1 behavioural coach question and evaluation.";
 
   return (
@@ -776,6 +848,42 @@ export default function BehavioralCoachPage() {
                   );
                 })}
               </div>
+              {pendingAttempts.length > 0 ? (
+                <div className="rounded-xl border border-theme-accent/40 bg-theme-accent/10 px-4 py-3 space-y-3">
+                  <p className="text-sm font-semibold text-theme-primary">
+                    Question generated, not evaluated
+                  </p>
+                  <p className="text-sm text-theme-secondary">
+                    {unlimitedBehavioral
+                      ? "Answer the generated question below to get evaluation."
+                      : "On the free tier, this is your one coach question. Answer it to get evaluation."}
+                  </p>
+                  {pendingAttempts.map((attempt) => (
+                    <div
+                      key={attempt.id}
+                      className="rounded-xl border border-theme bg-theme-card px-3 py-3"
+                    >
+                      <p className="text-xs font-semibold uppercase tracking-wider text-theme-accent">
+                        {focusLabelFor(attempt.focus)}
+                      </p>
+                      <p className="mt-1 text-sm text-theme-primary">{attempt.question}</p>
+                      <button
+                        type="button"
+                        disabled={
+                          busy ||
+                          featureConsentBusy ||
+                          (behavioralConsentNeeded && !behavioralConsentChecked)
+                        }
+                        onClick={() => resumeAttempt(attempt)}
+                        className="mt-3 rounded-lg bg-theme-accent px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                      >
+                        Answer this question
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
               {behavioralConsentNeeded ? (
                 <div className="min-w-0 w-full">
                   <FeatureConsentInline
@@ -834,7 +942,7 @@ export default function BehavioralCoachPage() {
                 <div>
                   <h2 className="text-lg font-semibold text-theme-primary">Past analytics</h2>
                   <p className="mt-1 text-sm text-theme-secondary">
-                    Scores and STAR trends from your recent coach practices.
+                    Generated questions stay here even if you have not submitted an answer yet.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -846,15 +954,29 @@ export default function BehavioralCoachPage() {
                   >
                     Refresh
                   </button>
-                  <button
-                    type="button"
-                    onClick={resetToPick}
-                    className="rounded-xl border border-theme px-3 py-2 text-xs font-semibold text-theme-secondary hover:text-theme-accent"
-                  >
-                    Back to themes
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={resetToPick}
+                  className="rounded-xl border border-theme px-3 py-2 text-xs font-semibold text-theme-secondary hover:text-theme-accent"
+                >
+                  Back to themes
+                </button>
               </div>
+            </div>
+
+            {behavioralConsentNeeded ? (
+              <div className="min-w-0 w-full">
+                <FeatureConsentInline
+                  title={behavioralConsentCopy.title}
+                  summary={behavioralConsentCopy.summary}
+                  checkboxLabel={behavioralConsentCopy.checkboxLabel}
+                  checked={behavioralConsentChecked}
+                  onCheckedChange={setBehavioralConsentChecked}
+                  disabled={busy || featureConsentBusy}
+                  error={featureConsentError}
+                />
+              </div>
+            ) : null}
 
               {analyticsLoading && !analytics ? (
                 <p className="text-sm text-theme-secondary">Loading analytics…</p>
@@ -864,7 +986,7 @@ export default function BehavioralCoachPage() {
                 <div className="rounded-xl border border-dashed border-theme px-4 py-8 text-center">
                   <p className="text-sm font-semibold text-theme-primary">No practices yet</p>
                   <p className="mt-1 text-sm text-theme-secondary">
-                    Complete a STAR answer to see scores and theme trends here.
+                    Generate a question to see it here. Scores appear after you submit an answer.
                   </p>
                   <button
                     type="button"
@@ -879,7 +1001,7 @@ export default function BehavioralCoachPage() {
               {analytics && (summary?.totalAttempts || 0) > 0 ? (
                 <>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    <StatTile label="Attempts" value={summary.totalAttempts} />
+                    <StatTile label="Questions" value={summary.totalAttempts} />
                     <StatTile
                       label="Avg score"
                       value={summary.averageScore}
@@ -973,6 +1095,7 @@ export default function BehavioralCoachPage() {
                     <div className="space-y-2">
                       {(analytics.attempts || []).map((attempt) => {
                         const open = expandedAttemptId === attempt.id;
+                        const evaluated = isAttemptEvaluated(attempt);
                         const rowBusy =
                           deletingAttemptId === attempt.id || Boolean(deletingAttemptId);
                         return (
@@ -999,14 +1122,25 @@ export default function BehavioralCoachPage() {
                                 <p className="mt-1 text-[11px] text-theme-secondary">
                                   {formatAttemptDate(attempt.createdAt)}
                                 </p>
+                                {!evaluated ? (
+                                  <p className="mt-1 text-[11px] font-semibold text-theme-accent">
+                                    Question generated, not evaluated
+                                  </p>
+                                ) : null}
                               </div>
                               <div className="shrink-0 text-right">
-                                <p className="text-lg font-bold tabular-nums text-theme-primary">
-                                  {attempt.score}
-                                  <span className="text-xs font-medium text-theme-secondary">
-                                    /10
-                                  </span>
-                                </p>
+                                {evaluated ? (
+                                  <p className="text-lg font-bold tabular-nums text-theme-primary">
+                                    {attempt.score}
+                                    <span className="text-xs font-medium text-theme-secondary">
+                                      /10
+                                    </span>
+                                  </p>
+                                ) : (
+                                  <p className="text-xs font-semibold text-theme-secondary">
+                                    Not evaluated
+                                  </p>
+                                )}
                                 <p className="text-[11px] text-theme-secondary">
                                   {open ? "Hide" : "Details"}
                                 </p>
@@ -1033,37 +1167,59 @@ export default function BehavioralCoachPage() {
                             </div>
                             {open ? (
                               <div className="space-y-3 border-t border-theme px-4 py-3">
-                                {(attempt.starBreakdown || []).map((dim) => (
-                                  <div key={dim.id}>
-                                    <div className="mb-1 flex items-center justify-between gap-2">
-                                      <p className="text-xs font-semibold text-theme-primary flex items-center gap-1.5">
-                                        {dim.weak ? (
-                                          <FaExclamationTriangle className="h-3 w-3 text-amber-500" />
-                                        ) : (
-                                          <FaCheckCircle className="h-3 w-3 text-theme-accent" />
-                                        )}
-                                        {dim.label}
+                                {!evaluated ? (
+                                  <>
+                                    <p className="text-xs text-theme-secondary">
+                                      This question was generated, but the answer was not submitted and evaluation was not done.
+                                    </p>
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        busy ||
+                                        featureConsentBusy ||
+                                        (behavioralConsentNeeded && !behavioralConsentChecked)
+                                      }
+                                      onClick={() => resumeAttempt(attempt)}
+                                      className="rounded-lg bg-theme-accent px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                                    >
+                                      Answer this question
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    {(attempt.starBreakdown || []).map((dim) => (
+                                      <div key={dim.id}>
+                                        <div className="mb-1 flex items-center justify-between gap-2">
+                                          <p className="text-xs font-semibold text-theme-primary flex items-center gap-1.5">
+                                            {dim.weak ? (
+                                              <FaExclamationTriangle className="h-3 w-3 text-amber-500" />
+                                            ) : (
+                                              <FaCheckCircle className="h-3 w-3 text-theme-accent" />
+                                            )}
+                                            {dim.label}
+                                          </p>
+                                          <span className="text-xs font-bold tabular-nums text-theme-accent">
+                                            {dim.score}%
+                                          </span>
+                                        </div>
+                                        <StarBar score={dim.score} />
+                                      </div>
+                                    ))}
+                                    {attempt.feedback ? (
+                                      <p className="text-xs text-theme-secondary leading-relaxed whitespace-pre-wrap">
+                                        {attempt.feedback}
                                       </p>
-                                      <span className="text-xs font-bold tabular-nums text-theme-accent">
-                                        {dim.score}%
-                                      </span>
-                                    </div>
-                                    <StarBar score={dim.score} />
-                                  </div>
-                                ))}
-                                {attempt.feedback ? (
-                                  <p className="text-xs text-theme-secondary leading-relaxed whitespace-pre-wrap">
-                                    {attempt.feedback}
-                                  </p>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() => startPractice(attempt.focus)}
-                                  className="rounded-lg bg-theme-accent px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                                >
-                                  Practice this theme again
-                                </button>
+                                    ) : null}
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => startPractice(attempt.focus)}
+                                      className="rounded-lg bg-theme-accent px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                                    >
+                                      Practice this theme again
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             ) : null}
                           </div>

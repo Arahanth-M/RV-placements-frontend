@@ -85,8 +85,8 @@ export function SignInPanel({ onCollege, onGeneral }) {
       </p>
 
       <p className="mt-4 text-xs leading-relaxed text-theme-secondary">
-        After you sign in with Google, you&apos;ll be asked to confirm you are 18+ (and accept
-        the Privacy Policy on the general dashboard).
+        After you sign in with Google, you&apos;ll be asked to confirm you are 18+ (and, on the
+        general dashboard, read and accept the Terms &amp; Conditions and Privacy Policy).
       </p>
 
       <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-theme-secondary">

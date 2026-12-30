@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { authAPI } from "../utils/api";
-import { GENERAL_BASE } from "../constants/tenant.js";
-import { LEGAL_BRAND, PRIVACY_POLICY_VERSION } from "./legal/legalMeta.js";
+import {
+  LEGAL_BRAND,
+  PRIVACY_POLICY_VERSION,
+  TERMS_VERSION,
+} from "./legal/legalMeta.js";
+import GeneralLegalConsentFields from "./legal/GeneralLegalConsentFields.jsx";
+import { canAcceptGeneralLegalConsent } from "./legal/generalLegalConsent.js";
 
 /**
  * Shown after Google OAuth for new general users — before any User1 row is created.
@@ -12,7 +16,8 @@ export default function PendingPrivacyConsent({
   onCompleted,
   onCancelled,
 }) {
-  const [checked, setChecked] = useState(false);
+  const [privacyChecked, setPrivacyChecked] = useState(false);
+  const [termsChecked, setTermsChecked] = useState(false);
   const [ageChecked, setAgeChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -26,14 +31,25 @@ export default function PendingPrivacyConsent({
     };
   }, []);
 
+  const canAccept = canAcceptGeneralLegalConsent({
+    needsAge: true,
+    needsTerms: true,
+    needsPrivacy: true,
+    ageChecked,
+    termsChecked,
+    privacyChecked,
+  });
+
   const handleAccept = useCallback(async () => {
-    if (!checked || !ageChecked || submitting) return;
+    if (!canAccept || submitting) return;
     setSubmitting(true);
     setError("");
     try {
       const { data } = await authAPI.completePendingPrivacy({
         privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+        termsVersion: TERMS_VERSION,
         accepted: true,
+        termsAccepted: true,
         age18Confirmed: true,
       });
       onCompleted?.(data);
@@ -46,7 +62,7 @@ export default function PendingPrivacyConsent({
     } finally {
       setSubmitting(false);
     }
-  }, [checked, ageChecked, submitting, onCompleted]);
+  }, [canAccept, submitting, onCompleted]);
 
   const handleDecline = useCallback(async () => {
     if (cancelling) return;
@@ -68,66 +84,36 @@ export default function PendingPrivacyConsent({
       aria-modal="true"
       aria-labelledby="pending-privacy-title"
     >
-      <div className="flex max-h-[min(92dvh,92vh)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-theme bg-theme-card shadow-2xl sm:rounded-3xl">
+      <div className="flex max-h-[min(96dvh,96vh)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-theme bg-theme-card shadow-2xl sm:max-w-2xl sm:rounded-3xl">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-7">
           <h2
             id="pending-privacy-title"
             className="text-lg font-bold text-theme-primary sm:text-xl"
           >
-            Privacy notice
+            Terms and privacy
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-theme-secondary sm:mt-3 sm:text-sm">
-            Before we create your {LEGAL_BRAND} account, please confirm your age and review how we collect and use your
-            personal data under India&apos;s Digital Personal Data Protection Act, 2023. Your email
-            is not stored until you accept.
-          </p>
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs text-theme-secondary sm:text-sm">
-            <li>We process data only for stated product purposes.</li>
-            <li>You can request access, correction, or deletion later.</li>
-            <li>You can withdraw consent by contacting us or closing your account.</li>
-          </ul>
-          <p className="mt-3 text-xs text-theme-secondary sm:text-sm">
-            Full notice:{" "}
-            <Link
-              className="font-medium text-theme-accent underline underline-offset-2"
-              to={`${GENERAL_BASE}/privacy`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Privacy Policy
-            </Link>
-            <span className="text-theme-muted">
-              {" "}
-              (version {PRIVACY_POLICY_VERSION})
-            </span>
-          </p>
-
-          <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
-              checked={ageChecked}
-              onChange={(e) => setAgeChecked(e.target.checked)}
-              disabled={submitting || cancelling}
-            />
-            <span className="min-w-0 flex-1 break-words text-xs leading-relaxed text-theme-primary sm:text-sm">
-              I confirm that I am 18 years of age or older. This platform is not for children.
-            </span>
-          </label>
-
-          <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
-              checked={checked}
-              onChange={(e) => setChecked(e.target.checked)}
-              disabled={submitting || cancelling}
-            />
-            <span className="min-w-0 flex-1 break-words text-xs leading-relaxed text-theme-primary sm:text-sm">
-              I have read the Privacy Policy and I consent to the processing of my personal data as
-              described in it for the general platform.
-            </span>
-          </label>
+          <GeneralLegalConsentFields
+            intro={
+              <p className="mt-2 text-xs leading-relaxed text-theme-secondary sm:mt-3 sm:text-sm">
+                Before we create your {LEGAL_BRAND} account, please confirm your age and read
+                the full Terms &amp; Conditions and Privacy Policy. Scroll each document to the
+                bottom to enable its checkbox. Your email is not stored until you accept.
+              </p>
+            }
+            needsAge
+            needsTerms
+            needsPrivacy
+            requiredPrivacyVersion={PRIVACY_POLICY_VERSION}
+            requiredTermsVersion={TERMS_VERSION}
+            ageChecked={ageChecked}
+            termsChecked={termsChecked}
+            privacyChecked={privacyChecked}
+            onAgeChange={setAgeChecked}
+            onTermsChange={setTermsChecked}
+            onPrivacyChange={setPrivacyChecked}
+            disabled={submitting || cancelling}
+            resetKey="pending-privacy"
+          />
 
           {error ? (
             <p className="mt-3 text-xs text-red-500 sm:text-sm" role="alert">
@@ -148,7 +134,7 @@ export default function PendingPrivacyConsent({
           <button
             type="button"
             onClick={handleAccept}
-            disabled={!checked || !ageChecked || submitting || cancelling}
+            disabled={!canAccept || submitting || cancelling}
             className="min-h-[44px] w-full rounded-xl bg-theme-accent px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {submitting ? "Saving…" : "Accept & continue"}

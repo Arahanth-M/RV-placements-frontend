@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "../utils/AuthContext";
 import { authAPI } from "../utils/api";
 import { GENERAL_BASE } from "../constants/tenant.js";
-import { LEGAL_BRAND, PRIVACY_POLICY_VERSION } from "./legal/legalMeta.js";
+import {
+  LEGAL_BRAND,
+  PRIVACY_POLICY_VERSION,
+  TERMS_VERSION,
+} from "./legal/legalMeta.js";
+import GeneralLegalConsentFields from "./legal/GeneralLegalConsentFields.jsx";
+import { canAcceptGeneralLegalConsent } from "./legal/generalLegalConsent.js";
 
 /** Legal paths under /general where the blocking overlay is skipped so the notice can be read. */
 const LEGAL_PATH_SUFFIXES = [
@@ -25,22 +31,26 @@ function isLegalReadPath(pathname) {
 
 /**
  * Blocking consent gate for signed-in users on the general dashboard.
- * Asks for the current PRIVACY_POLICY_VERSION and the 18+ affirmation together,
- * and records both on the user's own User1 record.
+ * Asks for the current privacy/terms versions and the 18+ affirmation together,
+ * and records them on the user's own User1 record.
  * Works the same in local and production — status comes from `/api/auth/current_user`.
  */
 export default function PrivacyConsentGate() {
   const { user, loading, setUser, logout, refreshUser } = useAuth();
   const location = useLocation();
-  const [checked, setChecked] = useState(false);
+  const [privacyChecked, setPrivacyChecked] = useState(false);
+  const [termsChecked, setTermsChecked] = useState(false);
   const [ageChecked, setAgeChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
 
   const privacyConsent = user?.privacyConsent || null;
+  const termsConsent = user?.termsConsent || null;
   const requiredVersion =
     privacyConsent?.requiredPolicyVersion || PRIVACY_POLICY_VERSION;
+  const requiredTermsVersion =
+    termsConsent?.requiredTermsVersion || TERMS_VERSION;
 
   const ageConfirmation = user?.ageConfirmation || null;
 
@@ -55,6 +65,15 @@ export default function PrivacyConsentGate() {
     return true;
   }, [user, loading, privacyConsent]);
 
+  const needsTerms = useMemo(() => {
+    if (!user || loading) return false;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+    if (termsConsent && typeof termsConsent.needsConsent === "boolean") {
+      return termsConsent.needsConsent === true;
+    }
+    return true;
+  }, [user, loading, termsConsent]);
+
   const needsAge = useMemo(() => {
     if (!user || loading) return false;
     if (typeof navigator !== "undefined" && !navigator.onLine) return false;
@@ -64,7 +83,7 @@ export default function PrivacyConsentGate() {
     return true;
   }, [user, loading, ageConfirmation]);
 
-  const needsConsent = needsPrivacy || needsAge;
+  const needsConsent = needsPrivacy || needsTerms || needsAge;
 
   const showGate =
     Boolean(user) &&
@@ -74,11 +93,12 @@ export default function PrivacyConsentGate() {
 
   useEffect(() => {
     if (!showGate) {
-      setChecked(false);
+      setPrivacyChecked(false);
+      setTermsChecked(false);
       setAgeChecked(false);
       setError("");
     }
-  }, [showGate, user?.userId, user?._id, requiredVersion]);
+  }, [showGate, user?.userId, user?._id, requiredVersion, requiredTermsVersion]);
 
   useEffect(() => {
     if (!showGate) return undefined;
@@ -89,7 +109,14 @@ export default function PrivacyConsentGate() {
     };
   }, [showGate]);
 
-  const canAccept = (!needsPrivacy || checked) && (!needsAge || ageChecked);
+  const canAccept = canAcceptGeneralLegalConsent({
+    needsAge,
+    needsTerms,
+    needsPrivacy,
+    ageChecked,
+    termsChecked,
+    privacyChecked,
+  });
 
   const handleAccept = useCallback(async () => {
     if (!canAccept || submitting) return;
@@ -97,14 +124,18 @@ export default function PrivacyConsentGate() {
     setError("");
     try {
       let nextConsent = privacyConsent;
+      let nextTerms = termsConsent;
       let nextAge = ageConfirmation;
-      if (needsPrivacy) {
+      if (needsPrivacy || needsTerms) {
         const { data } = await authAPI.acceptPrivacyConsent({
           privacyPolicyVersion: requiredVersion,
+          termsVersion: requiredTermsVersion,
           accepted: true,
+          termsAccepted: true,
           age18Confirmed: needsAge ? true : undefined,
         });
         nextConsent = data?.privacyConsent || nextConsent;
+        nextTerms = data?.termsConsent || nextTerms;
         nextAge = data?.ageConfirmation || nextAge;
       } else if (needsAge) {
         const { data } = await authAPI.acceptAgeConfirmation({ confirmed: true });
@@ -112,6 +143,7 @@ export default function PrivacyConsentGate() {
       }
       const done =
         nextConsent?.needsConsent === false &&
+        nextTerms?.needsConsent === false &&
         nextAge?.needsAgeConfirmation === false;
       if (done) {
         setUser((prev) =>
@@ -119,6 +151,7 @@ export default function PrivacyConsentGate() {
             ? {
                 ...prev,
                 privacyConsent: nextConsent,
+                termsConsent: nextTerms,
                 ageConfirmation: nextAge,
               }
             : prev
@@ -129,6 +162,7 @@ export default function PrivacyConsentGate() {
             JSON.stringify({
               ...(user || {}),
               privacyConsent: nextConsent,
+              termsConsent: nextTerms,
               ageConfirmation: nextAge,
             })
           );
@@ -158,10 +192,13 @@ export default function PrivacyConsentGate() {
     canAccept,
     submitting,
     needsPrivacy,
+    needsTerms,
     needsAge,
     privacyConsent,
+    termsConsent,
     ageConfirmation,
     requiredVersion,
+    requiredTermsVersion,
     setUser,
     user,
     refreshUser,
@@ -186,70 +223,36 @@ export default function PrivacyConsentGate() {
       aria-modal="true"
       aria-labelledby="privacy-consent-title"
     >
-      <div className="flex max-h-[min(92dvh,92vh)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-theme bg-theme-card shadow-2xl sm:rounded-3xl">
+      <div className="flex max-h-[min(96dvh,96vh)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-theme bg-theme-card shadow-2xl sm:max-w-2xl sm:rounded-3xl">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-7">
           <h2
             id="privacy-consent-title"
             className="text-lg font-bold text-theme-primary sm:text-xl"
           >
-            Privacy notice
+            Terms and privacy
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-theme-secondary sm:mt-3 sm:text-sm">
-            Before you use {LEGAL_BRAND}, please review how we collect and use your personal
-            data (account, usage, AI interviews, payments, and related activity) under India&apos;s
-            Digital Personal Data Protection Act, 2023.
-          </p>
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs text-theme-secondary sm:text-sm">
-            <li>We process data only for stated product purposes.</li>
-            <li>You can request access, correction, or deletion later.</li>
-            <li>You can withdraw consent by contacting us or closing your account.</li>
-          </ul>
-          <p className="mt-3 text-xs text-theme-secondary sm:text-sm">
-            Full notice:{" "}
-            <Link
-              className="font-medium text-theme-accent underline underline-offset-2"
-              to={`${GENERAL_BASE}/privacy`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Privacy Policy
-            </Link>
-            <span className="text-theme-muted">
-              {" "}
-              (version {requiredVersion})
-            </span>
-          </p>
-
-          {needsAge ? (
-            <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
-                checked={ageChecked}
-                onChange={(e) => setAgeChecked(e.target.checked)}
-                disabled={submitting || loggingOut}
-              />
-              <span className="min-w-0 flex-1 break-words text-xs leading-relaxed text-theme-primary sm:text-sm">
-                I confirm that I am 18 years of age or older. This platform is not for children.
-              </span>
-            </label>
-          ) : null}
-
-          {needsPrivacy ? (
-          <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-theme bg-theme-input/40 px-3 py-3 sm:mt-5">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--theme-accent,theme(colors.indigo.500))] sm:mt-1 sm:h-4 sm:w-4"
-              checked={checked}
-              onChange={(e) => setChecked(e.target.checked)}
-              disabled={submitting || loggingOut}
-            />
-            <span className="min-w-0 flex-1 break-words text-xs leading-relaxed text-theme-primary sm:text-sm">
-              I have read the Privacy Policy and I consent to the processing of my personal data
-              as described in it for the general platform.
-            </span>
-          </label>
-          ) : null}
+          <GeneralLegalConsentFields
+            intro={
+              <p className="mt-2 text-xs leading-relaxed text-theme-secondary sm:mt-3 sm:text-sm">
+                Before you use {LEGAL_BRAND}, please confirm your age and read the full Terms
+                &amp; Conditions and Privacy Policy under India&apos;s Digital Personal Data
+                Protection Act, 2023. Scroll each document to the bottom to enable its checkbox.
+              </p>
+            }
+            needsAge={needsAge}
+            needsTerms={needsTerms}
+            needsPrivacy={needsPrivacy}
+            requiredPrivacyVersion={requiredVersion}
+            requiredTermsVersion={requiredTermsVersion}
+            ageChecked={ageChecked}
+            termsChecked={termsChecked}
+            privacyChecked={privacyChecked}
+            onAgeChange={setAgeChecked}
+            onTermsChange={setTermsChecked}
+            onPrivacyChange={setPrivacyChecked}
+            disabled={submitting || loggingOut}
+            resetKey={`${user?.userId || user?._id || "user"}-${requiredVersion}-${requiredTermsVersion}`}
+          />
 
           {error ? (
             <p className="mt-3 text-xs text-red-500 sm:text-sm" role="alert">
