@@ -2,18 +2,13 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useAuth } from "../utils/AuthContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  tenantPath,
   generalPath,
   toPostLoginAppPath,
   GENERAL_POST_LOGIN_PATH,
   resolveLoginGateBackPath,
 } from "../constants/tenant.js";
+import { isPlatformAdminUser } from "../utils/collegeScope.js";
 import {
-  canAccessRvceTenant,
-  isPlatformAdminUser,
-} from "../utils/collegeScope.js";
-import {
-  LOGIN_INTENT_CAMPUS,
   LOGIN_INTENT_GENERAL,
   consumeLoginRedirectPath,
   persistLoginRedirectPath,
@@ -26,7 +21,7 @@ import {
 import { SignInPanel } from "./PlatformLoginMenu.jsx";
 
 const Login = () => {
-  const { login, user, isAdmin, isSuperAdmin } = useAuth();
+  const { login, user, isSuperAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const isAdminRoute = location.pathname.includes("/admin");
@@ -73,20 +68,10 @@ const Login = () => {
       navigate(generalPath("/admin/dashboard"), { replace: true });
       return;
     }
-    if (!canAccessRvceTenant(user)) {
-      const storedRedirect = consumeLoginRedirectPath();
-      const safeRedirect = toPostLoginAppPath(storedRedirect, { useGeneral: true });
-      navigate(safeRedirect || GENERAL_POST_LOGIN_PATH, { replace: true });
-      return;
-    }
-    if (isAdmin) {
-      navigate(tenantPath("/admin/dashboard"), { replace: true });
-      return;
-    }
     const storedRedirect = consumeLoginRedirectPath();
-    const safeRedirect = toPostLoginAppPath(storedRedirect, { useGeneral: false });
-    navigate(safeRedirect, { replace: true });
-  }, [user, isAdmin, isSuperAdmin, navigate]);
+    const safeRedirect = toPostLoginAppPath(storedRedirect, { useGeneral: true });
+    navigate(safeRedirect || GENERAL_POST_LOGIN_PATH, { replace: true });
+  }, [user, isSuperAdmin, navigate]);
 
   return (
     <div className="bg-theme-app px-4 pb-6 pt-1 text-theme-primary sm:px-6 lg:px-8">
@@ -105,7 +90,6 @@ const Login = () => {
               </div>
             ) : null}
             <SignInPanel
-              onCollege={(opts) => handleGoogleSignIn(LOGIN_INTENT_CAMPUS, opts)}
               onGeneral={(opts) => handleGoogleSignIn(LOGIN_INTENT_GENERAL, opts)}
             />
           </div>

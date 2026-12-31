@@ -147,18 +147,22 @@ function ScrollToTop() {
   return null;
 }
 
-/** `/rvce` is only for signed-in `@rvce.edu.in` accounts (login + OAuth callback exempt).
- *  Platform owners may also enter campus dashboards. */
+/** `/rvce` is only for platform owners. Login + OAuth callback stay reachable.
+ *  Everyone else is sent to the general dashboard. */
 function TenantAccessGate() {
   const { user, loading, isSuperAdmin } = useAuth();
   const location = useLocation();
   const path = String(location.pathname || "");
-  const isExempt =
-    path === tenantPath("/login") ||
+  const isLoginPath = path === tenantPath("/login");
+  const isCallbackPath =
     path === tenantPath("/auth/callback") ||
     path.startsWith(`${tenantPath("/auth/callback")}`);
 
-  if (isExempt) {
+  if (isLoginPath) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isCallbackPath) {
     return <Outlet />;
   }
 
@@ -171,12 +175,7 @@ function TenantAccessGate() {
   }
 
   if (!canAccessRvceTenant(user) && !isSuperAdmin && !isPlatformAdminUser(user)) {
-    return (
-      <Navigate
-        to={`${GENERAL_POST_LOGIN_PATH}?reason=campus_not_onboarded`}
-        replace
-      />
-    );
+    return <Navigate to={GENERAL_POST_LOGIN_PATH} replace />;
   }
 
   return <Outlet />;
@@ -625,11 +624,12 @@ function GeneralRoutes() {
           element={<Navigate to={`${GENERAL_BASE}/interviews?tab=analytics`} replace />}
         />
       </Route>
+      <Route path="auth/callback" element={<AuthCallback />} />
     </Route>
   );
 }
 
-/** Old bookmarks like /category → /rvce/category. Does not touch public roots or app shells. */
+/** Old bookmarks like /category → /general/category. Does not touch public roots or app shells. */
 function LegacyTenantRedirect() {
   const location = useLocation();
   if (
@@ -641,7 +641,7 @@ function LegacyTenantRedirect() {
   }
   return (
     <Navigate
-      to={`${TENANT_BASE}${location.pathname}${location.search}${location.hash}`}
+      to={`${GENERAL_BASE}${location.pathname}${location.search}${location.hash}`}
       replace
     />
   );

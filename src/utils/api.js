@@ -90,7 +90,7 @@ function clearInterviewSummaryCacheForUser(userId) {
 export const authAPI = {
   getCurrentUser: () => API.get('/api/auth/current_user'),
   logout: () =>
-    API.get(`/api/auth/logout?_=${Date.now()}`, {
+    API.post(`/api/auth/logout?_=${Date.now()}`, {}, {
       headers: {
         Accept: 'application/json',
         'Cache-Control': 'no-store',

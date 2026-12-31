@@ -24,7 +24,7 @@ import { companyAPI } from "../utils/api";
 import { PEER_SESSIONS_ENABLED, RESUME_BUILDER_ENABLED } from "../utils/constants";
 import { useAuth } from "../utils/AuthContext";
 import { useTheme } from "../utils/ThemeContext";
-import { canAccessRvceTenant, getAppHomePathForUser, isPlatformAdminUser } from "../utils/collegeScope.js";
+import { getAppHomePathForUser, isPlatformAdminUser } from "../utils/collegeScope.js";
 import { persistLoginRedirectPath } from "../utils/loginIntent.js";
 import CompanyLogo from "./CompanyLogo";
 import { PageHeroFontStyles } from "./PageBackNav.jsx";
@@ -605,7 +605,6 @@ function HeroHighlightRotator() {
 function LandingHero({ user, embedded = false }) {
   const reduceMotion = useReducedMotion();
   const isPlatformAdmin = isPlatformAdminUser(user);
-  const canEnterRvce = !isPlatformAdmin && canAccessRvceTenant(user);
   const appHome = getAppHomePathForUser(user);
   const fadeUp = (delay = 0) =>
     reduceMotion
@@ -688,9 +687,7 @@ function LandingHero({ user, embedded = false }) {
                   <Link to={appHome} className={heroBtnClass}>
                     {isPlatformAdmin
                       ? "Open platform admin"
-                      : canEnterRvce
-                        ? "Enter campus dashboard"
-                        : "Open general dashboard"}
+                      : "Open general dashboard"}
                   </Link>
                 )}
                 <a href="#solutions" className={heroBtnClass}>
@@ -718,7 +715,6 @@ function LandingHeader({ user, loading }) {
   const navigate = useNavigate();
   const location = useLocation();
   const isPlatformAdmin = isPlatformAdminUser(user);
-  const canEnterRvce = !isPlatformAdmin && canAccessRvceTenant(user);
   const appHome = getAppHomePathForUser(user);
   const openLogin = () => {
     persistLoginRedirectPath(
@@ -764,7 +760,7 @@ function LandingHeader({ user, loading }) {
               to={appHome}
               className="rounded-xl bg-theme-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
             >
-              {isPlatformAdmin ? "Admin" : canEnterRvce ? "Dashboard" : "General"}
+              {isPlatformAdmin ? "Admin" : "General"}
             </Link>
           ) : (
             <button

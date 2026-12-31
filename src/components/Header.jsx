@@ -50,12 +50,7 @@ import {
 } from "../constants/tenant.js";
 import { useTenantShell } from "../context/TenantShellContext.jsx";
 import { isPlatformAdminUser } from "../utils/collegeScope.js";
-import {
-  LOGIN_INTENT_CAMPUS,
-  LOGIN_INTENT_GENERAL,
-  clearLoginRedirectPath,
-  persistLoginRedirectPath,
-} from "../utils/loginIntent.js";
+import { persistLoginRedirectPath } from "../utils/loginIntent.js";
 import NotificationBell from "./NotificationBell";
 import BrandLogo from "./BrandLogo.jsx";
 import { useProductTour } from "../context/ProductTourContext";
@@ -337,7 +332,7 @@ const STUDENT_PROFILE_AVAILABILITY_KEY_PREFIX = "studentProfileAvailability_";
 
 const Header = () => {
   const placementFormEntryUrl = `${BASE_URL}/api/placement/form`;
-  const { user, isAdmin, isSuperAdmin, studentData, login, signup, logout } = useAuth();
+  const { user, isAdmin, isSuperAdmin, studentData, signup, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -695,20 +690,17 @@ const Header = () => {
                   >
                     View reported questions
                   </button>
-                ) : null}
-                <button
-                  onClick={() => {
-                    setAccountMenuOpen(false);
-                    clearLoginRedirectPath();
-                    login(false, {
-                      intent: isGeneral ? LOGIN_INTENT_CAMPUS : LOGIN_INTENT_GENERAL,
-                      selectAccount: true,
-                    });
-                  }}
-                  className={dropdownItemClass}
-                >
-                  {isGeneral ? "Campus dashboard" : "General dashboard"}
-                </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      navigate("/general");
+                    }}
+                    className={dropdownItemClass}
+                  >
+                    General dashboard
+                  </button>
+                )}
                 <button
                   onClick={() => { setAccountMenuOpen(false); signup(); }}
                   className={dropdownItemClass}

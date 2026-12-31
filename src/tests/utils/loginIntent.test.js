@@ -83,7 +83,7 @@ describe("abandoned OAuth return", () => {
 
   it("does not treat a successful auth callback as abandoned", () => {
     markOAuthInProgress();
-    window.location.pathname = "/rvce/auth/callback";
+    window.location.pathname = "/general/auth/callback";
     window.location.search = "?login=success";
     expect(isAbandonedOAuthReturn()).toBe(false);
   });

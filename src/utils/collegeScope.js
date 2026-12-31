@@ -59,8 +59,8 @@ function hasCampusRosterAccess(user) {
 }
 
 /**
- * RVCE tenant (`/rvce`) is only for signed-in `@rvce.edu.in` accounts that are on the student
- * roster (campus admins and SPCs are exempt). Platform owners may also enter campus dashboards.
+ * RVCE tenant (`/rvce`) is only for platform owners. Students, campus admins, and
+ * SPCs use `/general`, including `@rvce.edu.in` accounts.
  * @param {{ email?: unknown, isSuperAdmin?: unknown, adminScope?: unknown }|null|undefined} user
  * @returns {boolean}
  */
@@ -70,14 +70,12 @@ function isActiveTestEmailUser(user) {
 
 export function canAccessRvceTenant(user) {
   if (!user) return false;
-  if (isPlatformAdminUser(user)) return true;
-  if (isActiveTestEmailUser(user)) return false;
-  return isRvceEmail(user.email) && hasCampusRosterAccess(user);
+  return isPlatformAdminUser(user);
 }
 
 /**
- * Institutions that currently have a dedicated campus shell (today: RVCE only).
- * Everyone else lands on `/general` after login.
+ * Roster / college-email helper. Campus-shell routing no longer uses this:
+ * every student lands on `/general` after login.
  * @param {{ email?: unknown }|null|undefined} user
  * @returns {boolean}
  */
@@ -87,38 +85,34 @@ export function isOnboardedInstitutionUser(user) {
 }
 
 /**
- * General product shell for signed-in students outside an onboarded campus tenant.
- * Platform owners may also stay on `/general`.
+ * General product shell for every signed-in account.
  * @param {{ email?: unknown, isSuperAdmin?: unknown, adminScope?: unknown }|null|undefined} user
  * @returns {boolean}
  */
 export function canAccessGeneralTenant(user) {
-  if (!user) return false;
-  if (isPlatformAdminUser(user)) return true;
-  return !isOnboardedInstitutionUser(user);
+  return Boolean(user);
 }
 
 /**
  * @param {{ email?: unknown, isSuperAdmin?: unknown, adminScope?: unknown }|null|undefined} user
- * @returns {"/rvce"|"/general"|"/general/admin/dashboard"|null}
+ * @returns {"/general"|"/general/admin/dashboard"|null}
  */
 export function getAppHomePathForUser(user) {
   if (!user) return null;
   if (isPlatformAdminUser(user)) return "/general/admin/dashboard";
-  return isOnboardedInstitutionUser(user) ? "/rvce" : "/general";
+  return "/general";
 }
 
 /**
  * Product home (not an admin dashboard). Used by public pages such as /onboard.
- * Guests go to `/`; campus students go to `/rvce`; everyone else, including
+ * Guests go to `/`; every signed-in user, including `@rvce.edu.in` students and
  * platform owners, goes to `/general`.
  * @param {{ email?: unknown, isSuperAdmin?: unknown, adminScope?: unknown }|null|undefined} user
- * @returns {"/"|"/rvce"|"/general"}
+ * @returns {"/"|"/general"}
  */
 export function getProductHomePathForUser(user) {
   if (!user) return "/";
-  if (isPlatformAdminUser(user)) return "/general";
-  return isOnboardedInstitutionUser(user) ? "/rvce" : "/general";
+  return "/general";
 }
 
 /**

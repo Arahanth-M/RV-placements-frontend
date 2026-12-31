@@ -1,23 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  tenantPath,
   toPostLoginAppPath,
-  TENANT_BASE,
+  GENERAL_BASE,
   GENERAL_POST_LOGIN_PATH,
   generalPath,
 } from '../constants/tenant.js';
 import { useAuth } from '../utils/AuthContext';
-import { authAPI, studentAPI } from '../utils/api';
-import { canAccessRvceTenant, isPlatformAdminUser } from '../utils/collegeScope.js';
+import { studentAPI } from '../utils/api';
+import { isPlatformAdminUser } from '../utils/collegeScope.js';
 import BlockedLoginInterestForm from './BlockedLoginInterestForm';
 import GeneralWhitelistRequestForm from './GeneralWhitelistRequestForm.jsx';
 import AuthLoadingShimmer from './AuthLoadingShimmer.jsx';
 import PendingPrivacyConsent from './PendingPrivacyConsent.jsx';
 import {
   LOGIN_INTENT_KEY,
-  LOGIN_INTENT_SPC,
-  LOGIN_INTENT_CAMPUS,
   LOGIN_INTENT_GENERAL,
   clearLoginRedirectPath,
   clearOAuthInProgress,
@@ -33,9 +30,8 @@ const STUDENT_PROFILE_AVAILABILITY_KEY_PREFIX = "studentProfileAvailability_";
 
 const AuthCallback = () => {
   const navigate = useNavigate();
-  const { refreshUser, setStudentData, logout } = useAuth(); 
+  const { refreshUser, setStudentData } = useAuth();
   const [isProcessing, setIsProcessing] = useState(true);
-  const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
   const [loginError, setLoginError] = useState(null);
   const [blockedIntentToken, setBlockedIntentToken] = useState("");
   const [whitelistIntentToken, setWhitelistIntentToken] = useState("");
@@ -73,40 +69,11 @@ const AuthCallback = () => {
               adminFlag &&
               (urlParams.get("scope") === "platform" ||
                 isPlatformAdminUser(fetchedUserData));
-            const useGeneral = !canAccessRvceTenant(fetchedUserData) && !platformAdmin;
 
             const loginIntent = sessionStorage.getItem(LOGIN_INTENT_KEY);
             const campusUnlisted = urlParams.get("campus") === "unlisted";
             const signupFlag = urlParams.get('signup') === 'success';
 
-            if (useGeneral && (loginIntent === LOGIN_INTENT_SPC || (adminFlag && !platformAdmin))) {
-              try {
-                await logout();
-              } catch {
-                /* still show denial UI */
-              }
-              setAccessDeniedMessage(
-                adminFlag
-                  ? "Campus admin access requires an onboarded campus account. Platform owners should sign in from the home page."
-                  : "SPC access is only available on onboarded campus dashboards."
-              );
-              setIsProcessing(false);
-              return;
-            }
-
-            if (loginIntent === LOGIN_INTENT_SPC) {
-              const currentUserResponse = await authAPI.getCurrentUser();
-              const spcUser = currentUserResponse?.data || null;
-
-              if (!spcUser || spcUser.role !== LOGIN_INTENT_SPC) {
-                sessionStorage.removeItem(LOGIN_INTENT_KEY);
-                sessionStorage.removeItem(PLACEMENT_POPUP_FRESH_LOGIN_KEY);
-                setAccessDeniedMessage("Not authorized as SPC");
-                setIsProcessing(false);
-                return;
-              }
-            }
-            
             console.log(`${signupFlag ? 'Signup' : 'Login'} successful, user data:`, fetchedUserData);
             
             // Skip student data fetch for admin users
@@ -127,12 +94,12 @@ const AuthCallback = () => {
             await fetchStudentProfileByEmail(fetchedUserData, signupFlag, adminFlag, loginIntent, campusUnlisted);
           } else {
             console.error('No user data received after authentication');
-            navigate(TENANT_BASE, { replace: true });
+            navigate(GENERAL_BASE, { replace: true });
             setIsProcessing(false);
           }
         } catch (err) {
           console.error("Failed to fetch user after authentication", err);
-          navigate(TENANT_BASE, { replace: true });
+          navigate(GENERAL_BASE, { replace: true });
           setIsProcessing(false);
         }
       } else if (urlParams.get('login') === 'failed') {
@@ -216,13 +183,13 @@ const AuthCallback = () => {
       } else {
         console.log('Authentication callback invalid');
         clearOAuthInProgress();
-        navigate(TENANT_BASE, { replace: true });
+        navigate(GENERAL_BASE, { replace: true });
         setIsProcessing(false);
       }
     };
 
     handleCallback();
-  }, [navigate, refreshUser, logout]);
+  }, [navigate, refreshUser]);
 
   // Strictly email-based profile fetch — no name matching
   const fetchStudentProfileByEmail = async (user, signup, admin, loginIntent, campusUnlisted) => {
@@ -277,7 +244,7 @@ const AuthCallback = () => {
     platformAdmin = false
   ) => {
     const userId = user?.userId || user?._id;
-    const useGeneral = !canAccessRvceTenant(user);
+    const useGeneral = true;
     sessionStorage.removeItem(LOGIN_INTENT_KEY);
     if (admin) {
       sessionStorage.removeItem(PLACEMENT_POPUP_FRESH_LOGIN_KEY);
@@ -285,12 +252,7 @@ const AuthCallback = () => {
       sessionStorage.removeItem(LOGIN_PROFILE_STATUS_KEY);
     } else {
       sessionStorage.setItem(PLACEMENT_POPUP_FRESH_LOGIN_KEY, '1');
-      // Campus tenant only — top-up modal mounts under TENANT_BASE AppShell.
-      if (!useGeneral) {
-        sessionStorage.setItem(CAMPUS_FEATURES_TOPUP_FRESH_LOGIN_KEY, '1');
-      } else {
-        sessionStorage.removeItem(CAMPUS_FEATURES_TOPUP_FRESH_LOGIN_KEY);
-      }
+      sessionStorage.removeItem(CAMPUS_FEATURES_TOPUP_FRESH_LOGIN_KEY);
       const profileStatus =
         hasStudentProfile === true
           ? LOGIN_PROFILE_STATUS_HAS_PROFILE
@@ -306,21 +268,10 @@ const AuthCallback = () => {
 
     // Soft navigate after refreshUser so auth context is already warm — avoids a
     // full reload that flashes "Loading..." on admin/general gates.
-    if (admin) {
+    if (admin && (platformAdmin || isPlatformAdminUser(user))) {
       clearLoginRedirectPath();
-      navigate(
-        platformAdmin || isPlatformAdminUser(user)
-          ? generalPath("/admin/dashboard")
-          : tenantPath("/admin/dashboard"),
-        { replace: true }
-      );
-    } else if (loginIntent === LOGIN_INTENT_SPC) {
-      clearLoginRedirectPath();
-      navigate(tenantPath("/spc-dashboard"), { replace: true });
-    } else if (
-      useGeneral &&
-      (campusUnlisted || loginIntent === LOGIN_INTENT_CAMPUS)
-    ) {
+      navigate(generalPath("/admin/dashboard"), { replace: true });
+    } else if (campusUnlisted) {
       clearLoginRedirectPath();
       navigate(`${GENERAL_POST_LOGIN_PATH}?reason=campus_not_onboarded`, {
         replace: true,
@@ -329,15 +280,11 @@ const AuthCallback = () => {
       // Honor the route the user started from (e.g. /general/challenges → Login).
       const storedRedirect = consumeLoginRedirectPath();
       const preferGeneral =
-        loginIntent === LOGIN_INTENT_GENERAL ||
-        (loginIntent !== LOGIN_INTENT_CAMPUS && useGeneral);
+        loginIntent === LOGIN_INTENT_GENERAL || useGeneral;
       const safeRedirect = toPostLoginAppPath(storedRedirect, {
         useGeneral: preferGeneral,
       });
-      navigate(
-        safeRedirect || (preferGeneral ? GENERAL_POST_LOGIN_PATH : TENANT_BASE),
-        { replace: true }
-      );
+      navigate(safeRedirect || GENERAL_POST_LOGIN_PATH, { replace: true });
     }
     setIsProcessing(false);
   };
@@ -402,26 +349,6 @@ const AuthCallback = () => {
     );
   }
 
-  if (accessDeniedMessage) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-theme-app px-4">
-        <div className="max-w-md w-full bg-theme-card border border-theme rounded-3xl p-8 text-center shadow-2xl">
-          <h2 className="text-2xl font-bold text-red-600 mb-3">Access denied</h2>
-          <p className="text-sm text-theme-secondary">{accessDeniedMessage}</p>
-          <div className="mt-6 flex justify-center">
-            <button
-              type="button"
-              onClick={() => navigate("/", { replace: true })}
-              className="rounded-xl bg-theme-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-            >
-              Back to Home Page
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (loginError) {
     const isGeneralDomain = loginError.kind === "general_domain";
     return (
@@ -439,13 +366,13 @@ const AuthCallback = () => {
           ) : blockedIntentToken ? (
             <BlockedLoginInterestForm
               token={blockedIntentToken}
-              onSkip={() => navigate(TENANT_BASE, { replace: true })}
+              onSkip={() => navigate("/login", { replace: true })}
             />
           ) : (
             <div className="mt-6 flex justify-center">
               <button
                 type="button"
-                onClick={() => navigate(TENANT_BASE, { replace: true })}
+                onClick={() => navigate("/login", { replace: true })}
                 className="rounded-xl bg-theme-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90"
               >
                 Back to sign in
