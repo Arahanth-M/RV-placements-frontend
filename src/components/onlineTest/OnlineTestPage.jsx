@@ -187,10 +187,10 @@ function ReviewOptionalHint({ tone = "default" }) {
       </button>
       {open ? (
         <span
-          className="absolute left-1/2 top-full z-30 mt-2 w-64 -translate-x-1/2 rounded-xl border border-theme bg-theme-card p-3 text-left shadow-xl sm:w-72"
+          className="absolute right-0 top-full z-50 mt-2 w-[min(18rem,calc(100vw-2.5rem))] rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl"
           role="tooltip"
         >
-          <span className="block text-xs italic leading-relaxed text-theme-secondary">
+          <span className="block text-xs italic leading-relaxed text-slate-700">
             {REVIEW_OPTIONAL_NOTE}
           </span>
         </span>
@@ -324,7 +324,7 @@ function ReviewUnlockPanel({ testId }) {
   const compareAt = offer.compareAtInr || 129;
   const payable = offer.payableInr || 49;
   return (
-    <div className="relative mx-auto mt-4 max-w-2xl overflow-hidden rounded-3xl border border-amber-300/40 bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.22),_transparent_42%),radial-gradient(circle_at_top_right,_rgba(244,63,94,0.18),_transparent_38%),linear-gradient(160deg,#0f241c_0%,#132033_48%,#2a1220_100%)] p-5 text-white shadow-[0_18px_50px_rgba(15,23,42,0.35)] sm:p-7">
+    <div className="relative mx-auto mt-4 max-w-2xl overflow-visible rounded-3xl border border-amber-300/40 bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.22),_transparent_42%),radial-gradient(circle_at_top_right,_rgba(244,63,94,0.18),_transparent_38%),linear-gradient(160deg,#0f241c_0%,#132033_48%,#2a1220_100%)] p-5 text-white shadow-[0_18px_50px_rgba(15,23,42,0.35)] sm:p-7">
       <FestiveSparkles />
       <div className="relative">
         <div className="flex flex-wrap items-center gap-2">
@@ -371,6 +371,7 @@ function ReviewUnlockPanel({ testId }) {
         {billingConsentNeeded ? (
           <FeatureConsentInline
             className="mt-4"
+            variant="onDark"
             title={billingCopy.title}
             summary={billingCopy.summary}
             checkboxLabel={billingCopy.checkboxLabel}
@@ -401,7 +402,7 @@ function Instructions({ test }) {
   return (
     <section className="mt-4 rounded-xl border border-theme bg-theme-hero/40 p-4" aria-labelledby="hiring-test-rules">
       <h2 id="hiring-test-rules" className="text-sm font-semibold text-theme-primary">
-        Test rules — read these before you start
+        Test rules: read these before you start
       </h2>
       <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-theme-secondary">
         <li>
@@ -415,11 +416,6 @@ function Instructions({ test }) {
         <li>
           You must start by <span className="font-semibold text-theme-primary">{lastStart}</span>, which
           is 30 minutes before the close time of {closeTime}. After that, new students cannot start.
-        </li>
-        <li>
-          If you start at the last start time, you still get the full {test.durationMinutes} minutes.
-          Your test can continue after {closeTime}. The scheduled close time is not your personal end
-          time.
         </li>
         <li>Each correct answer earns 1 mark. There is no negative marking.</li>
         <li>
