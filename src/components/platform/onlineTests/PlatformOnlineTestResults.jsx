@@ -6,6 +6,8 @@ const REASON_LABEL = {
   manual: "Submitted",
   time_up: "Time up",
   violations: "Auto (violations)",
+  left: "Left the test",
+  disconnected: "Disconnected",
 };
 
 const VIOLATION_LABEL = {

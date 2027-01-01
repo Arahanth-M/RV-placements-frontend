@@ -37,7 +37,7 @@ function statusBadge(test) {
 
 function actionLabel(test, { mock = false } = {}) {
   if (test.attempt?.status === "submitted") return mock ? "View score" : "View status";
-  if (test.attempt?.status === "in_progress") return "Resume test";
+  if (test.attempt?.status === "in_progress") return "Continue test";
   if (mock && test.locked) return "Unlock";
   if (mock && test.ready === false) return "View details";
   if (test.windowState === "open") return "Take test";
@@ -65,13 +65,20 @@ function HiringTestCard({ test, appPath }) {
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         <dt className="text-theme-muted">Opens</dt>
         <dd className="text-theme-primary">{formatIst(test.opensAt)}</dd>
+        <dt className="text-theme-muted">Last start</dt>
+        <dd className="text-theme-primary">{formatIst(test.lastStartAt || test.closesAt)}</dd>
         <dt className="text-theme-muted">Closes</dt>
         <dd className="text-theme-primary">{formatIst(test.closesAt)}</dd>
         <dt className="text-theme-muted">Duration</dt>
-        <dd className="text-theme-primary">{test.durationMinutes} minutes</dd>
+        <dd className="text-theme-primary">{test.durationMinutes} minutes from start</dd>
         <dt className="text-theme-muted">Questions</dt>
         <dd className="text-theme-primary">{test.questionCount} MCQs</dd>
       </dl>
+      <p className="mt-3 text-xs text-theme-secondary">
+        Start by the last start time. You still get the full {test.durationMinutes} minutes after you
+        begin. Leaving the test page or staying offline for more than {test.disconnectGraceSeconds || 30}{" "}
+        seconds submits the test.
+      </p>
       <div className="mt-5 flex justify-end">
         <Link
           to={appPath(`/online-tests/${test.id}`)}

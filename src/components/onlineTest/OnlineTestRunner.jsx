@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaMoon, FaSun } from "react-icons/fa";
 import { onlineTestAPI } from "../../utils/api";
+import { BASE_URL } from "../../utils/constants";
 import { useInterviewLock } from "../../utils/InterviewLockContext";
+import {
+  beginOnlineTestSessionHold,
+  endOnlineTestSessionHold,
+} from "../../utils/onlineTestSessionHold.js";
 import { useTheme } from "../../utils/ThemeContext";
 import {
   QUESTION_STATUS_META,
@@ -30,6 +35,7 @@ const IDLE_SAVE_MS = 3000;
 const FLUSH_WAIT_MS = 3000;
 /** Pending answers are pushed this long before the deadline; the server rejects saves after it. */
 const DEADLINE_FLUSH_SECONDS = 5;
+const HEARTBEAT_MS = 5000;
 
 function answersById(list) {
   const map = {};
@@ -37,7 +43,14 @@ function answersById(list) {
   return map;
 }
 
-export default function OnlineTestRunner({ testId, title, initial, onSubmitted, api = onlineTestAPI }) {
+export default function OnlineTestRunner({
+  testId,
+  title,
+  initial,
+  onSubmitted,
+  api = onlineTestAPI,
+  strictSession = false,
+}) {
   const { setIsInterviewLocked } = useInterviewLock();
   const { theme, toggleTheme } = useTheme();
   const questions = initial.questions;
@@ -58,6 +71,9 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted, 
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitStep, setSubmitStep] = useState("");
+  const [offline, setOffline] = useState(() => strictSession && typeof navigator !== "undefined" && navigator.onLine === false);
+  const graceSeconds = Number(initial.disconnectGraceSeconds) > 0 ? Number(initial.disconnectGraceSeconds) : 30;
+  const [reconnectLeft, setReconnectLeft] = useState(graceSeconds);
 
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -79,16 +95,134 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted, 
       finishedRef.current = true;
       clearTimeout(retryTimerRef.current);
       clearTimeout(idleTimerRef.current);
+      if (strictSession) endOnlineTestSessionHold();
       await exitFullscreen();
       onSubmitted(reason);
     },
-    [onSubmitted]
+    [onSubmitted, strictSession]
   );
+
+  const submitLeave = useCallback(() => {
+    if (!strictSession || finishedRef.current) return;
+    finishedRef.current = true;
+    endOnlineTestSessionHold();
+    const headers = { "Content-Type": "application/json" };
+    try {
+      for (const [questionId, body] of pendingRef.current.entries()) {
+        void fetch(
+          `${BASE_URL}/api/online-tests/${encodeURIComponent(testId)}/attempt/answers/${encodeURIComponent(questionId)}`,
+          {
+            method: "PUT",
+            credentials: "include",
+            keepalive: true,
+            headers,
+            body: JSON.stringify(body),
+          }
+        );
+      }
+      pendingRef.current.clear();
+      void fetch(`${BASE_URL}/api/online-tests/${encodeURIComponent(testId)}/attempt/submit`, {
+        method: "POST",
+        credentials: "include",
+        keepalive: true,
+        headers,
+        body: JSON.stringify({ reason: "left" }),
+      });
+    } catch {
+      // the server still submits after the disconnect grace if this request never arrives
+    }
+  }, [strictSession, testId]);
 
   useEffect(() => {
     setIsInterviewLocked(true);
-    return () => setIsInterviewLocked(false);
-  }, [setIsInterviewLocked]);
+    if (strictSession) beginOnlineTestSessionHold();
+    return () => {
+      setIsInterviewLocked(false);
+      if (strictSession) endOnlineTestSessionHold();
+    };
+  }, [setIsInterviewLocked, strictSession]);
+
+  useEffect(() => {
+    if (!strictSession) return undefined;
+    let cancelled = false;
+    const beat = async () => {
+      if (finishedRef.current || cancelled) return;
+      try {
+        const { data } = await api.heartbeat(testId);
+        if (data?.status === "submitted") void finish(data.submitReason || "disconnected");
+      } catch (err) {
+        if (err?.response?.status === 409 || err?.response?.data?.status === "submitted") {
+          void finish(err.response.data?.submitReason || "disconnected");
+        }
+      }
+    };
+    void beat();
+    const id = setInterval(() => void beat(), HEARTBEAT_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [api, finish, strictSession, testId]);
+
+  useEffect(() => {
+    if (!strictSession) return undefined;
+    const onOffline = () => {
+      setOffline(true);
+      setReconnectLeft(graceSeconds);
+    };
+    const onOnline = () => {
+      setOffline(false);
+      if (!finishedRef.current) void api.heartbeat(testId).then(({ data }) => {
+        if (data?.status === "submitted") void finish(data.submitReason || "disconnected");
+      }).catch(() => {});
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [api, finish, graceSeconds, strictSession, testId]);
+
+  useEffect(() => {
+    if (!strictSession || !offline || finishedRef.current) return undefined;
+    const started = Date.now();
+    const id = setInterval(() => {
+      const left = Math.max(0, graceSeconds - Math.floor((Date.now() - started) / 1000));
+      setReconnectLeft(left);
+      if (left <= 0) {
+        clearInterval(id);
+        void api
+          .submit(testId)
+          .catch(() => {})
+          .finally(() => void finish("disconnected"));
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [api, finish, graceSeconds, offline, strictSession, testId]);
+
+  useEffect(() => {
+    if (!strictSession) return undefined;
+    const onPageHide = (event) => {
+      // bfcache restores (some mobile tab switches) should not submit; a real close/refresh does.
+      if (event.persisted) return;
+      submitLeave();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, [strictSession, submitLeave]);
+
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    if (!strictSession) return undefined;
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      window.setTimeout(() => {
+        if (!aliveRef.current) submitLeave();
+      }, 250);
+    };
+  }, [strictSession, submitLeave]);
 
   // ---- save queue: one in-flight request per question, latest state wins.
   // Changes are sent when the candidate leaves the question, after IDLE_SAVE_MS
@@ -662,6 +796,18 @@ export default function OnlineTestRunner({ testId, title, initial, onSubmitted, 
                 {submitStep === "saving" ? "Saving your answers…" : submitting ? "Submitting…" : "Submit"}
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {offline ? (
+        <div className="fixed inset-0 z-[230] flex items-center justify-center bg-black/85 p-4" role="alertdialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-amber-500/60 bg-theme-card p-6 text-center">
+            <h2 className="text-lg font-semibold text-amber-600 dark:text-amber-300">Connection lost</h2>
+            <p className="mt-2 text-sm text-theme-secondary">
+              Reconnect to the internet within {reconnectLeft} second{reconnectLeft === 1 ? "" : "s"}. If you stay
+              disconnected, the test is submitted automatically and you cannot resume it.
+            </p>
           </div>
         </div>
       ) : null}

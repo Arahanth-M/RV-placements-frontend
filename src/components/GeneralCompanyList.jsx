@@ -116,7 +116,11 @@ export default function GeneralCompanyList() {
       : billingAccessCache.get(String(user?.userId ?? "")) || null;
   // Until access is known, don't show locks (avoids a flash for paid users).
   const accessLoaded = Boolean(currentAccess);
-  const cardAccess = currentAccess?.cardAccess || { allCards: false, categories: {} };
+  const cardAccess = currentAccess?.cardAccess || {
+    allCards: false,
+    categories: {},
+    unlockedCompanyIds: [],
+  };
 
   const selectedCategory = parseGeneralCompanyCategoryParam(searchParams.get("category"));
   const focusCardId = String(searchParams.get("card") || "").trim();
@@ -183,6 +187,9 @@ export default function GeneralCompanyList() {
               categories,
             }),
             categories,
+            unlockedCompanyIds: Array.isArray(res.data?.summary?.unlockedCompanyIds)
+              ? res.data.summary.unlockedCompanyIds
+              : [],
           },
         };
         billingAccessCache.set(String(user?.userId ?? ""), data);
@@ -193,7 +200,7 @@ export default function GeneralCompanyList() {
             userKey: user?.userId ?? null,
             data: {
               teaserCompanyIds: {},
-              cardAccess: { allCards: false, categories: {} },
+              cardAccess: { allCards: false, categories: {}, unlockedCompanyIds: [] },
             },
           });
         }

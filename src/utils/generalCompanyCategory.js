@@ -285,6 +285,12 @@ export function isGeneralCompanyCardDetailLocked({
   if (!user) return false;
   if (isPlatformAdminUser(user)) return false;
   if (generalCardAccessUnlocksAllCards(cardAccess)) return false;
+  const unlockedCompanyIds = Array.isArray(cardAccess?.unlockedCompanyIds)
+    ? cardAccess.unlockedCompanyIds
+    : [];
+  if (unlockedCompanyIds.some((id) => String(id) === String(companyId))) {
+    return false;
+  }
   if (String(teaserCompanyIds?.[selectedCategory] || "") === String(companyId)) {
     return false;
   }

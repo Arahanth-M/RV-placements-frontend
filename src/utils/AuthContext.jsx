@@ -3,6 +3,7 @@ import { clearAllResumeDraftCaches } from './resumeDraftCache.js';
 import { authAPI } from './api';
 import { BASE_URL } from './constants';
 import { flushDauPresence } from './dauPresenceFlush';
+import { isOnlineTestSessionHeld } from './onlineTestSessionHold.js';
 import {
   persistLoginIntent,
   replaceLoginHistoryBeforeOAuth,
@@ -61,6 +62,7 @@ export const AuthProvider = ({ children }) => {
 
   // Check if session has expired
   const isSessionExpired = () => {
+    if (isOnlineTestSessionHeld()) return false;
     const loginTimestamp = localStorage.getItem(LOGIN_TIMESTAMP_KEY);
     if (!loginTimestamp) return true;
     

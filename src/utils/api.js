@@ -974,7 +974,7 @@ export const jobsAPI = {
 const onlineTestPath = (testId, suffix = "") =>
   `/api/online-tests/${encodeURIComponent(testId)}${suffix}`;
 
-/** Student side of online MCQ hiring tests (scores are never returned here). */
+/** Student side of online MCQ hiring tests. Scores stay hidden until the separate review unlock. */
 export const onlineTestAPI = {
   list: () => API.get("/api/online-tests"),
   get: (testId) => API.get(onlineTestPath(testId)),
@@ -983,7 +983,10 @@ export const onlineTestAPI = {
   saveAnswer: (testId, questionId, body) =>
     API.put(onlineTestPath(testId, `/attempt/answers/${encodeURIComponent(questionId)}`), body),
   recordViolation: (testId, body) => API.post(onlineTestPath(testId, "/attempt/violations"), body),
-  submit: (testId) => API.post(onlineTestPath(testId, "/attempt/submit")),
+  heartbeat: (testId) => API.post(onlineTestPath(testId, "/attempt/heartbeat")),
+  submit: (testId, body) => API.post(onlineTestPath(testId, "/attempt/submit"), body),
+  getReview: (testId) => API.get(onlineTestPath(testId, "/review")),
+  createReviewOrder: (testId) => API.post(onlineTestPath(testId, "/review/order")),
 };
 
 const mockTestPath = (testId, suffix = "") =>

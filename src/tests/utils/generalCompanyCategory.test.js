@@ -224,6 +224,22 @@ describe("isGeneralCompanyCardDetailLocked", () => {
       })
     ).toBe(false);
   });
+
+  it("unlocks only the listed company card from a single-company grant", () => {
+    expect(
+      isGeneralCompanyCardDetailLocked({
+        ...lockedArgs,
+        cardAccess: { allCards: false, categories: {}, unlockedCompanyIds: [companyId] },
+      })
+    ).toBe(false);
+    expect(
+      isGeneralCompanyCardDetailLocked({
+        ...lockedArgs,
+        companyId: "other-company",
+        cardAccess: { allCards: false, categories: {}, unlockedCompanyIds: [companyId] },
+      })
+    ).toBe(true);
+  });
 });
 
 describe("firstGeneralCompanyIdsByCategory", () => {

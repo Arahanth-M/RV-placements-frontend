@@ -85,13 +85,14 @@ function QuestionBanks({ banks }) {
               <th className="px-4 py-3">Bank tag</th>
               <th className="px-4 py-3">Active questions</th>
               <th className="px-4 py-3">Multiple-correct</th>
+              <th className="px-4 py-3">Python</th>
               <th className="px-4 py-3">Last updated</th>
             </tr>
           </thead>
           <tbody>
             {banks.length === 0 ? (
               <tr>
-                <td className="px-4 py-4 text-theme-secondary" colSpan={4}>
+                <td className="px-4 py-4 text-theme-secondary" colSpan={5}>
                   No questions imported yet.
                 </td>
               </tr>
@@ -101,6 +102,7 @@ function QuestionBanks({ banks }) {
                   <td className="px-4 py-3 font-mono text-theme-primary">{b.bankTag}</td>
                   <td className="px-4 py-3 tabular-nums text-theme-primary">{b.count}</td>
                   <td className="px-4 py-3 tabular-nums text-theme-secondary">{b.multipleCorrectCount}</td>
+                  <td className="px-4 py-3 tabular-nums text-theme-secondary">{b.pythonCount || 0}</td>
                   <td className="px-4 py-3 text-theme-secondary">{formatIst(b.updatedAt)}</td>
                 </tr>
               ))
@@ -164,7 +166,7 @@ function EditWindowModal({ test, onClose, onSaved }) {
         <h3 className="text-base font-semibold text-theme-primary">Edit timings · {test.title}</h3>
         <p className="text-xs text-theme-secondary">
           {test.institutionName} · code <span className="font-mono">{test.accessCode}</span>. The institution
-          and its code cannot be changed.
+          and its code cannot be changed. Students can start only until 30 minutes before the close time.
         </p>
         <label className="block text-sm">
           <span className="text-theme-secondary">Opens at</span>
@@ -176,7 +178,7 @@ function EditWindowModal({ test, onClose, onSaved }) {
           />
         </label>
         <label className="block text-sm">
-          <span className="text-theme-secondary">Closes at (last moment a student can start)</span>
+          <span className="text-theme-secondary">Closes at</span>
           <input
             type="datetime-local"
             value={closesAt}
@@ -539,7 +541,7 @@ export default function PlatformOnlineTestsPanel() {
               </label>
               <label className="block">
                 <span className="text-xs font-semibold uppercase tracking-wide text-theme-muted">
-                  Closes at (last start time)
+                  Closes at
                 </span>
                 <input
                   type="datetime-local"
@@ -580,6 +582,12 @@ export default function PlatformOnlineTestsPanel() {
                     This bank only has {selectedBank.count} questions.
                   </span>
                 ) : null}
+                {selectedBank?.pythonCount > 0 ? (
+                  <span className="mt-1 block text-xs text-theme-muted">
+                    This bank has {selectedBank.pythonCount} Python questions. Each new test includes at
+                    least 10 of them.
+                  </span>
+                ) : null}
               </label>
               <label className="block">
                 <span className="text-xs font-semibold uppercase tracking-wide text-theme-muted">
@@ -595,7 +603,9 @@ export default function PlatformOnlineTestsPanel() {
                 />
               </label>
               <div className="flex items-end text-sm text-theme-secondary">
-                Each student gets 60 minutes from when they start.
+                Each student gets 60 minutes from when they start. Students can start only until 30
+                minutes before the close time. The window must be longer than 30 minutes. If the bank
+                has Python questions, the paper includes at least 10 of them.
               </div>
               <label className="flex items-center gap-2 text-sm text-theme-primary sm:col-span-2">
                 <input
@@ -673,6 +683,7 @@ export default function PlatformOnlineTestsPanel() {
                       <td className="px-4 py-3 text-xs text-theme-secondary">
                         <div>{formatIst(t.opensAt)}</div>
                         <div>→ {formatIst(t.closesAt)}</div>
+                        <div>Last start {formatIst(t.lastStartAt || t.closesAt)}</div>
                         <div className="mt-1 font-semibold">{WINDOW_LABEL[t.windowState]}</div>
                       </td>
                       <td className="px-4 py-3">

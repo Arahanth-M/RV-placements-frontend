@@ -63,6 +63,9 @@ export const SUBMIT_REASON_TEXT = {
   time_up: "Time ran out, so your saved answers were submitted automatically.",
   violations:
     "The test was submitted automatically because full screen was exited or the tab was switched too many times.",
+  left: "The test was submitted automatically because you left, closed, or refreshed the test page.",
+  disconnected:
+    "The test was submitted automatically because the internet connection stayed down for more than 30 seconds.",
 };
 
 /** Set when the test disappears mid-attempt (deleted by the organisers). */
