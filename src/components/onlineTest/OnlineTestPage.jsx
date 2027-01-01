@@ -388,7 +388,7 @@ function ReviewUnlockPanel({ testId }) {
           disabled={paying || consentBusy}
           className="mt-5 w-full rounded-lg border border-amber-300/70 bg-[#1a2f28] px-5 py-3.5 text-sm font-semibold tracking-[0.04em] text-amber-50 shadow-[inset_0_1px_0_rgba(253,230,138,0.18)] transition hover:border-amber-200 hover:bg-[#214036] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {paying ? "Opening checkout…" : "Unlock score and explanations"}
+          {paying ? "Opening checkout…" : "Unlock"}
         </button>
       </div>
     </div>
